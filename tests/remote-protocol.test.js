@@ -1,0 +1,93 @@
+// Запуск: node --test game-ai/tests/
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const P = require('../js/remote-protocol.js');
+
+const validId = /^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/;   // правило PeerJS util.validateId
+
+test('host ID: одинаков для презентации и для пульта (remote/ → ../)', () => {
+  const deck = 'https://i7ok.github.io/play2learn/game-ai/#5';
+  const fromRemote = new URL('../', 'https://i7ok.github.io/play2learn/game-ai/remote/').href;
+  assert.equal(P.hostIdFor(deck), P.hostIdFor(fromRemote));
+  assert.equal(P.hostIdFor(deck), P.hostIdFor('https://i7ok.github.io/play2learn/game-ai/index.html?x=1'));
+  assert.equal(P.hostIdFor(deck), P.hostIdFor('https://i7ok.github.io/play2learn/game-ai'));
+  assert.match(P.hostIdFor(deck), validId);
+  assert.ok(P.hostIdFor(deck).startsWith(P.ID_PREFIX));
+});
+
+test('host ID: разные презентации и сайты не конфликтуют', () => {
+  const ids = new Set([
+    'https://i7ok.github.io/play2learn/game-ai/',
+    'https://i7ok.github.io/game-ai/',
+    'https://i7ok.github.io/play2learn/',
+    'https://i7ok.github.io/play2learn/presentation-2.html',
+    'https://i7ok.github.io/play2learn/presentation-3.html',
+    'https://other.github.io/play2learn/game-ai/',
+    'http://localhost:8765/game-ai/',
+    'http://localhost:8766/game-ai/'
+  ].map(P.hostIdFor));
+  assert.equal(ids.size, 8);
+});
+
+test('команды: допустимые проходят, лишние поля отбрасываются', () => {
+  for (const cmd of P.COMMANDS) {
+    const extra = cmd === 'GOTO_SLIDE' ? { index: 3 } : {};
+    const m = P.validateClientMessage(Object.assign(P.command(cmd, extra), { evil: 'x' }));
+    assert.ok(m, cmd);
+    assert.equal(m.cmd, cmd);
+    assert.equal(m.evil, undefined);
+  }
+  assert.ok(P.validateClientMessage(JSON.stringify(P.command('NEXT_SLIDE'))));
+  assert.ok(P.validateClientMessage(P.ping()));
+});
+
+test('команды: некорректные и неизвестные отклоняются', () => {
+  const bad = [
+    null, 42, 'not json', '[]', [], {},
+    { v: 2, type: 'cmd', id: 'abc', cmd: 'NEXT_SLIDE' },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'DELETE_EVERYTHING' },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'eval("alert(1)")' },
+    { v: 1, type: 'cmd', id: '../../x', cmd: 'NEXT_SLIDE' },
+    { v: 1, type: 'cmd', id: '', cmd: 'NEXT_SLIDE' },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'GOTO_SLIDE' },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'GOTO_SLIDE', index: -1 },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'GOTO_SLIDE', index: 1.5 },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'GOTO_SLIDE', index: '3' },
+    { v: 1, type: 'state' },
+    { v: 1, type: 'ping', t: 'now' },
+    { v: 1, type: 'cmd', id: 'abc', cmd: 'NEXT_SLIDE', pad: 'x'.repeat(2000) }
+  ];
+  for (const m of bad) assert.equal(P.validateClientMessage(m), null, JSON.stringify(m).slice(0, 60));
+});
+
+function sampleState(over) {
+  const slides = [{ id: 'slide-1', title: 'Титул' }, { id: 'slide-2', title: 'Второй' }];
+  return Object.assign({
+    v: 1, type: 'state', session: 'abc123', seq: 1, cause: null, hostNow: Date.now(),
+    deckTitle: 'Deck', index: 0, total: 2, slideId: 'slide-1', title: 'Титул', nextTitle: 'Второй',
+    notes: ['Заметка'], black: false, startedAt: Date.now() - 1000, slideChangedAt: Date.now(), slides
+  }, over || {});
+}
+
+test('состояние: корректное проходит, HTML остаётся строкой', () => {
+  const m = P.validateHostMessage(sampleState({ notes: ['<img src=x onerror=alert(1)>'] }));
+  assert.ok(m);
+  assert.equal(m.notes[0], '<img src=x onerror=alert(1)>');   // пульт выводит только через textContent
+  assert.equal(m.nextTitle, 'Второй');
+});
+
+test('состояние: некорректное отклоняется', () => {
+  const bad = [
+    sampleState({ index: 2 }), sampleState({ total: 0 }), sampleState({ black: 'yes' }),
+    sampleState({ slides: [] }), sampleState({ session: 'bad session' }), sampleState({ seq: -1 }),
+    sampleState({ notes: 'text' }), sampleState({ startedAt: 'yesterday' }), sampleState({ v: 0 }),
+    { v: 1, type: 'unknown' }
+  ];
+  for (const m of bad) assert.equal(P.validateHostMessage(m), null);
+});
+
+test('ID команд уникальны и допустимы', () => {
+  const ids = new Set();
+  for (let i = 0; i < 2000; i++) { const id = P.command('NEXT_SLIDE').id; assert.match(id, /^[a-z0-9]{12}$/); ids.add(id); }
+  assert.equal(ids.size, 2000);
+});

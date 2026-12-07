@@ -1,0 +1,328 @@
+/*
+ * Client пульта. Адрес презентации — родительская папка этой страницы (remote/ → ../),
+ * поэтому ID хоста вычисляется так же, как в самой презентации, без QR, PIN и ручного ввода.
+ * Вариант для презентации с другим именем файла: remote/?deck=presentation-2.html
+ */
+(function () {
+  'use strict';
+
+  const P = window.RemoteProtocol;
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+
+  const PING_EVERY = 4000;
+  const DEAD_AFTER = 12000;          // нет сообщений от презентации — соединение зависло
+  const OPEN_TIMEOUT = 8000;         // DataChannel не открылся (PeerJS не всегда сообщает peer-unavailable)
+  const RETRY = { base: 1000, factor: 1.7, max: 8000 };
+
+  // ---------- Адрес презентации и ID хоста ----------
+  const deckParam = new URLSearchParams(location.search).get('deck');
+  let deckUrl = new URL('../', location.href);
+  if (deckParam) {
+    const candidate = new URL(deckParam, deckUrl);
+    if (candidate.origin === location.origin) deckUrl = candidate;     // только тот же сайт
+  }
+  deckUrl.search = ''; deckUrl.hash = '';
+  const hostId = P ? P.hostIdFor(deckUrl.href) : null;
+
+  // ---------- Состояние ----------
+  let peer = null, conn = null, connState = 'connecting';
+  let attempt = 0, retryTimer = 0, openTimer = 0, pingTimer = 0;
+  let lastHeard = 0, everConnected = false;
+  let st = null, lastSession = null, lastSeq = -1;
+  let clockOffset = 0;               // hostNow ≈ Date.now() + clockOffset
+  let myLastCmd = null;
+
+  // ---------- Интерфейс ----------
+  const LABELS = {
+    waiting: 'Ожидание презентации',
+    connecting: 'Подключение…',
+    connected: 'Подключено',
+    reconnecting: 'Переподключение…',
+    lost: 'Соединение потеряно',
+    error: 'Ошибка подключения'
+  };
+
+  function setConn(s) {
+    connState = s;
+    app.dataset.conn = s;
+    $('connText').textContent = LABELS[s] || s;
+    const enabled = s === 'connected' && !!st;
+    document.querySelectorAll('[data-cmd], #openList').forEach(b => { b.disabled = !enabled; });
+    if (!st) renderHint();
+  }
+
+  function renderHint() {
+    const box = $('notes');
+    box.textContent = '';
+    const p1 = document.createElement('p'); p1.className = 'hint';
+    p1.textContent = connState === 'error'
+      ? 'Не удаётся связаться с сервером сигнализации PeerJS. Проверьте интернет — пульт продолжит попытки сам.'
+      : 'Откройте презентацию на компьютере — пульт подключится автоматически:';
+    box.appendChild(p1);
+    const p2 = document.createElement('p');
+    const code = document.createElement('code'); code.textContent = deckUrl.href;
+    p2.appendChild(code); box.appendChild(p2);
+    const p3 = document.createElement('p'); p3.className = 'hint';
+    p3.textContent = 'Некоторые сети блокируют WebRTC; тогда попробуйте другую сеть или мобильный интернет.';
+    box.appendChild(p3);
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
+  }
+
+  const pad = n => String(n).padStart(2, '0');
+  function fmt(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60);
+  }
+  function tick() {
+    if (!st) return;
+    const hostNow = Date.now() + clockOffset;
+    $('totalTimer').textContent = fmt(hostNow - st.startedAt);
+  }
+  setInterval(tick, 500);
+
+  // Превью: сама презентация в iframe в режиме ?preview (без пульта и кнопок)
+  const frames = {};
+  function previewUrl(i) { const u = new URL(deckUrl.href); u.search = '?preview'; u.hash = '#' + (i + 1); return u.href; }
+  function showPreview(slot, containerId, i) {
+    const box = $(containerId);
+    if (i === null) { if (frames[slot]) frames[slot].style.visibility = 'hidden'; return; }
+    let f = frames[slot];
+    if (!f) {
+      f = document.createElement('iframe');
+      f.title = slot === 'cur' ? 'Превью текущего слайда' : 'Превью следующего слайда';
+      f.setAttribute('aria-hidden', 'true');
+      f.tabIndex = -1;
+      f.loading = 'eager';
+      f.addEventListener('load', () => { const want = Number(f.dataset.want); goFrame(f, want); });
+      f.dataset.want = String(i);
+      f.src = previewUrl(i);
+      box.appendChild(f);
+      frames[slot] = f;
+      if (slot === 'cur') $('curEmpty').remove();
+    }
+    f.style.visibility = 'visible';
+    f.dataset.want = String(i);
+    goFrame(f, i);
+  }
+  function goFrame(f, i) {
+    try {
+      const d = f.contentWindow && f.contentWindow.deck;
+      if (d && typeof d.go === 'function') d.go(i);
+    } catch (e) { /* превью — не критично */ }
+  }
+
+  function renderList() {
+    const ol = $('slideList');
+    ol.textContent = '';
+    if (!st) return;
+    st.slides.forEach((s, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      const n = document.createElement('span'); n.textContent = i + 1;
+      const t = document.createElement('b'); t.textContent = s.title; t.style.fontWeight = '600';
+      b.append(n, t);
+      if (i === st.index) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', () => { if (send('GOTO_SLIDE', { index: i })) $('list').close(); });
+      li.appendChild(b); ol.appendChild(li);
+    });
+  }
+
+  function render() {
+    if (!st) return;
+    document.title = 'Пульт · ' + (st.deckTitle || 'презентация');
+    $('deckTitle').textContent = st.deckTitle || 'Презентация';
+    $('counter').textContent = (st.index + 1) + '/' + st.total;
+    $('progress').style.width = ((st.index + 1) / st.total * 100) + '%';
+    $('curTitle').textContent = st.title;
+    $('nextTitle').textContent = st.nextTitle || 'Конец презентации';
+    app.dataset.black = String(st.black);
+    $('blackBtn').setAttribute('aria-pressed', String(st.black));
+    const box = $('notes');
+    box.textContent = '';
+    (st.notes.length ? st.notes : ['Нет заметок к этому слайду.']).forEach(t => {
+      const p = document.createElement('p'); p.textContent = t; box.appendChild(p);   // только текст, без HTML
+    });
+    box.scrollTop = 0;
+    showPreview('cur', 'curPreview', st.index);
+    showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null);
+    if ($('list').open) renderList();
+    tick();
+  }
+
+  // ---------- Сеть ----------
+  function backoff() {
+    const d = Math.min(RETRY.max, RETRY.base * Math.pow(RETRY.factor, attempt++));
+    return Math.round(d * (0.8 + Math.random() * 0.4));
+  }
+  function schedule(fn, delay) {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(fn, delay === undefined ? backoff() : delay);
+  }
+
+  function closeConn() {
+    clearTimeout(openTimer); clearInterval(pingTimer);
+    if (conn) { const c = conn; conn = null; try { c.close(); } catch (e) { /* */ } }
+  }
+  function destroyPeer() {
+    closeConn();
+    if (peer) { const p = peer; peer = null; try { p.destroy(); } catch (e) { /* */ } }
+  }
+
+  function connectionDropped() {
+    closeConn();
+    if (!navigator.onLine) { setConn('lost'); return; }          // ждём события online
+    setConn(everConnected ? 'lost' : 'waiting');
+    schedule(() => { setConn(everConnected ? 'reconnecting' : 'waiting'); connectToHost(); });
+  }
+
+  function ensurePeer() {
+    if (peer && !peer.destroyed && !peer.disconnected && peer.open) return true;
+    if (peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); return false; } catch (e) { /* создадим заново */ } }
+    destroyPeer();
+    let p;
+    try { p = new window.Peer({ debug: 0 }); } catch (e) { setConn('error'); schedule(start); return false; }
+    peer = p;
+    p.on('open', () => { if (p === peer) connectToHost(); });
+    p.on('disconnected', () => {
+      if (p !== peer) return;
+      if (!conn || !conn.open) schedule(() => { if (p === peer && !p.destroyed) { try { p.reconnect(); } catch (e) { start(); } } });
+    });
+    p.on('error', err => {
+      if (p !== peer) return;
+      const type = err && err.type;
+      if (type === 'peer-unavailable') { connectionDropped(); return; }      // презентация ещё не открыта
+      if (type === 'browser-incompatible') { destroyPeer(); setConn('error'); toast('Браузер не поддерживает WebRTC'); return; }
+      destroyPeer();
+      setConn(navigator.onLine ? 'error' : 'lost');
+      if (navigator.onLine) schedule(start);
+    });
+    return false;
+  }
+
+  function connectToHost() {
+    if (!ensurePeer()) return;                                      // продолжится в peer 'open'
+    closeConn();
+    if (connState !== 'reconnecting' && connState !== 'waiting') setConn(everConnected ? 'reconnecting' : 'connecting');
+    const c = peer.connect(hostId, { reliable: true, serialization: 'json' });
+    conn = c;
+    openTimer = setTimeout(() => { if (conn === c && !c.open) connectionDropped(); }, OPEN_TIMEOUT);
+    c.on('open', () => {
+      if (conn !== c) return;
+      clearTimeout(openTimer);
+      attempt = 0; everConnected = true; lastHeard = Date.now();
+      setConn('connected');
+      rawSend(P.command('REQUEST_STATE'));                          // полное состояние сразу
+      rawSend(P.ping());
+      pingTimer = setInterval(() => {
+        if (conn !== c) return;
+        if (Date.now() - lastHeard > DEAD_AFTER) { connectionDropped(); return; }   // heartbeat
+        rawSend(P.ping());
+      }, PING_EVERY);
+    });
+    c.on('data', raw => { if (conn === c) onMessage(raw); });
+    c.on('close', () => { if (conn === c) connectionDropped(); });
+    c.on('error', () => { if (conn === c) connectionDropped(); });
+  }
+
+  function onMessage(raw) {
+    const m = P.validateHostMessage(raw);
+    if (!m) return;                                                 // некорректные данные игнорируются
+    lastHeard = Date.now();
+    if (m.type === 'pong') {
+      const now = Date.now(), rtt = now - m.t;
+      if (rtt >= 0 && rtt < 10000) clockOffset = m.hostNow + rtt / 2 - now;
+      return;
+    }
+    if (m.type === 'error') { console.warn('Presentation rejected message:', m.code); return; }
+    // state: принимаем только более новое состояние той же сессии или любое новой сессии
+    if (m.session === lastSession && m.seq <= lastSeq) return;
+    const changedSlide = !st || st.index !== m.index || st.black !== m.black;
+    lastSession = m.session; lastSeq = m.seq;
+    if (!st) clockOffset = m.hostNow - Date.now();
+    st = m;
+    setConn('connected');
+    render();
+    if (m.cause && m.cause === myLastCmd && changedSlide && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(15); } catch (e) { /* */ } }
+  }
+
+  function rawSend(msg) {
+    try { if (conn && conn.open) { conn.send(msg); return true; } } catch (e) { /* */ }
+    return false;
+  }
+
+  // Команды не копятся: без соединения просто не отправляются
+  function send(cmd, extra) {
+    if (connState !== 'connected' || !conn || !conn.open || !st) { toast('Нет связи с презентацией'); return false; }
+    const msg = P.command(cmd, extra);
+    myLastCmd = msg.id;
+    return rawSend(msg);
+  }
+
+  function start() {
+    attempt = Math.min(attempt, 6);
+    setConn(everConnected ? 'reconnecting' : 'connecting');
+    if (ensurePeer()) connectToHost();
+  }
+
+  // ---------- Управление ----------
+  document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => send(b.dataset.cmd)));
+  $('openList').addEventListener('click', () => { renderList(); $('list').showModal(); const cur = $('slideList').querySelector('[aria-current]'); if (cur) cur.scrollIntoView({ block: 'center' }); });
+  $('closeList').addEventListener('click', () => $('list').close());
+  $('list').addEventListener('click', e => { if (e.target === $('list')) $('list').close(); });
+
+  // Свайп по области слайда/заметок: влево — далее, вправо — назад
+  let sx = null, sy = null;
+  const area = $('swipeArea');
+  area.addEventListener('touchstart', e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+  area.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) send(dx < 0 ? 'NEXT_SLIDE' : 'PREV_SLIDE');
+  }, { passive: true });
+
+  // Клавиатура (удобно при отладке на компьютере)
+  document.addEventListener('keydown', e => {
+    if ($('list').open) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); send('NEXT_SLIDE'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); send('PREV_SLIDE'); }
+  });
+
+  // ---------- Экран не гаснет ----------
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* не поддерживается или запрещено */ }
+  }
+  document.addEventListener('pointerdown', keepAwake, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    keepAwake();
+    if (connState !== 'connected') { attempt = 0; schedule(start, 0); }
+    else rawSend(P.command('REQUEST_STATE'));
+  });
+
+  window.addEventListener('offline', () => { setConn('lost'); });
+  window.addEventListener('online', () => { attempt = 0; schedule(start, 0); });
+  window.addEventListener('pagehide', () => destroyPeer());
+  window.addEventListener('pageshow', e => { if (e.persisted) { attempt = 0; start(); } });
+
+  // ---------- Запуск ----------
+  if (!P || typeof window.Peer !== 'function') { setConn('error'); toast('Не удалось загрузить модуль пульта'); return; }
+  setConn('connecting');
+  keepAwake();
+  start();
+
+  // Для отладки и тестов
+  window.remoteClient = { get state() { return st; }, get conn() { return connState; }, hostId, deckUrl: deckUrl.href };
+})();

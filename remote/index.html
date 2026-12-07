@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a06a0">
+<meta name="robots" content="noindex">
+<title>Пульт · Современный игровой ИИ</title>
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+<div class="app" id="app" data-conn="connecting">
+
+  <header class="top">
+    <div class="row">
+      <img class="logo" src="../assets/images/itmo-white.png" alt="ИТМО" width="1040" height="410">
+      <span class="deck-title" id="deckTitle">Пульт презентации</span>
+      <span class="conn" id="conn" role="status" aria-live="polite"><i aria-hidden="true"></i><b id="connText">Подключение…</b></span>
+    </div>
+    <div class="row meta">
+      <span class="timer" title="Время выступления"><small>Всего</small><b id="totalTimer">00:00</b></span>
+      <span class="counter" id="counter" aria-label="Номер слайда">–/–</span>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+  </header>
+
+  <main class="content" id="swipeArea">
+    <section class="card current" aria-label="Текущий слайд">
+      <div class="preview" id="curPreview">
+        <div class="preview-empty" id="curEmpty">Превью появится после подключения</div>
+        <div class="black-badge">Чёрный экран</div>
+      </div>
+      <div class="cur-meta">
+        <h1 id="curTitle">Ожидание презентации</h1>
+      </div>
+    </section>
+
+    <section class="card next" aria-label="Следующий слайд">
+      <div class="preview small" id="nextPreview"></div>
+      <div class="next-meta"><small>Далее</small><b id="nextTitle">—</b></div>
+    </section>
+
+    <section class="card notes" aria-label="Заметки докладчика">
+      <h2>Заметки</h2>
+      <div class="notes-body" id="notes"></div>
+    </section>
+  </main>
+
+  <nav class="tools" aria-label="Дополнительно">
+    <button type="button" data-cmd="FIRST_SLIDE" title="К первому слайду" aria-label="К первому слайду">⇤</button>
+    <button type="button" id="openList" title="Все слайды" aria-label="Список слайдов">☰</button>
+    <button type="button" data-cmd="TOGGLE_BLACK_SCREEN" id="blackBtn" title="Чёрный экран" aria-label="Чёрный экран" aria-pressed="false">◼</button>
+    <button type="button" data-cmd="RESET_TIMER" title="Сбросить таймер" aria-label="Сбросить таймер">↺</button>
+    <button type="button" data-cmd="LAST_SLIDE" title="К последнему слайду" aria-label="К последнему слайду">⇥</button>
+  </nav>
+
+  <nav class="main-ctrl" aria-label="Управление слайдами">
+    <button type="button" class="prev" data-cmd="PREV_SLIDE">← Назад</button>
+    <button type="button" class="next" data-cmd="NEXT_SLIDE">Далее →</button>
+  </nav>
+</div>
+
+<dialog class="list" id="list" aria-label="Все слайды">
+  <div class="list-head"><b>Все слайды</b><button type="button" id="closeList" aria-label="Закрыть">✕</button></div>
+  <ol id="slideList"></ol>
+</dialog>
+
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script src="../vendor/peerjs.min.js"></script>
+<script src="../js/remote-protocol.js"></script>
+<script src="remote.js"></script>
+</body>
+</html>

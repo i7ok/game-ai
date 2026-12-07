@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Современный игровой ИИ</title>
+<meta name="description" content="От иммерсивных NPC к генеративным игровым мирам. Обзор 2025–2026 годов. Илья Савенок, Школа разработки видеоигр ИТМО.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Пиктограммы ролей -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.6"/><path d="M2.5 20.5c.8-3.7 3.4-5.6 6.5-5.6s5.7 1.9 6.5 5.6"/><path d="M14.5 2.8h7v5.4h-3.6l-2.1 1.9V8.2h-1.3z"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M6.6 7.5h10.8a4 4 0 0 1 3.9 4.9l-1 4.4a2.3 2.3 0 0 1-3.9 1l-1.8-2.3H9.4l-1.8 2.3a2.3 2.3 0 0 1-3.9-1l-1-4.4a4 4 0 0 1 3.9-4.9z"/><path d="M8 10.6v3.2M6.4 12.2h3.2"/><circle cx="15.6" cy="11.1" r=".6"/><circle cx="17.6" cy="13.1" r=".6"/></symbol>
+  <symbol id="i-society" viewBox="0 0 24 24"><circle cx="12" cy="7" r="2.7"/><circle cx="4.8" cy="10" r="2.2"/><circle cx="19.2" cy="10" r="2.2"/><path d="M7.4 19.6c.6-3.1 2.3-4.7 4.6-4.7s4 1.6 4.6 4.7"/><path d="M1.4 19c.4-2.3 1.7-3.6 3.4-3.6 1 0 1.8.4 2.4 1.1"/><path d="M22.6 19c-.4-2.3-1.7-3.6-3.4-3.6-1 0-1.8.4-2.4 1.1"/></symbol>
+  <symbol id="i-director" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="10.5" rx="1.6"/><path d="M3.2 9.5 4.3 5.3l16.2 2.3.5 1.9"/><path d="M8.4 6 7 9.5M13.2 6.7l-1.4 2.8M18 7.3l-1.2 2.2"/><path d="M7 14h6M7 17h3.5"/></symbol>
+  <symbol id="i-world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></symbol>
+  <symbol id="i-algo" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1.2"/><rect x="15" y="3" width="6" height="6" rx="1.2"/><rect x="9" y="15" width="6" height="6" rx="1.2"/><path d="M6 9v3h12V9M12 12v3"/></symbol>
+  <symbol id="i-risk" viewBox="0 0 24 24"><path d="M12 3.5 22 20.5H2z"/><path d="M12 10v4.6M12 17.4v.1"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></symbol>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9b8db0"/></marker>
+  <marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#211533"/></marker>
+  <marker id="arr-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#6008c4"/></marker>
+</svg>
+
+<div class="viewport">
+<main class="stage" aria-live="polite">
+<header class="brand"><a href="https://i7ok.github.io/play2learn/" title="К шпаргалке курса" aria-label="Университет ИТМО"><img src="assets/images/itmo-white.png" alt="Университет ИТМО" width="1040" height="410"></a></header>
+
+<!-- ===================== 1. Титул ===================== -->
+<section class="slide theme-cover" data-title="Титул">
+  <div class="cover">
+    <div>
+      <p class="eyebrow">Обзор 2025–2026 годов</p>
+      <h1>Современный игровой <em>искусственный интеллект</em></h1>
+      <p class="sub">От иммерсивных NPC к генеративным игровым мирам</p>
+      <p class="meta"><b>Илья Савенок</b><br>Школа разработки видеоигр ИТМО</p>
+      <div class="role-strip" aria-label="Пять ролей ИИ">
+        <span title="Личность"><svg class="i"><use href="#i-persona"/></svg></span>
+        <span title="Участник"><svg class="i"><use href="#i-gamepad"/></svg></span>
+        <span title="Общество"><svg class="i"><use href="#i-society"/></svg></span>
+        <span title="Режиссёр"><svg class="i"><use href="#i-director"/></svg></span>
+        <span title="Мир"><svg class="i"><use href="#i-world"/></svg></span>
+      </div>
+    </div>
+    <div class="collage">
+      <figure class="shot"><img src="assets/images/where-winds-meet.jpg" alt="Where Winds Meet: встреча героя с персонажем у озера"><figcaption><b>Where Winds Meet</b> · Steam</figcaption></figure>
+      <figure class="shot"><img src="assets/images/pubg-ally-gameplay.jpg" alt="PUBG Ally в матче: напарник сообщает о противнике"><figcaption><b>PUBG Ally</b> · NVIDIA</figcaption></figure>
+      <figure class="shot"><img src="assets/images/inzoi-family.jpg" alt="inZOI: несколько персонажей за ужином"><figcaption><b>inZOI</b> · Steam</figcaption></figure>
+      <figure class="shot"><img src="assets/images/genie-4-demo.jpg" alt="Genie 4: интерактивная сцена на станции с полем текстового запроса"><figcaption><b>Genie 4</b> · DeepMind</figcaption></figure>
+    </div>
+  </div>
+  <p class="src">Кадры: Where Winds Meet © NetEase Games / Everstone Studio (Steam); PUBG Ally © KRAFTON (видео NVIDIA GeForce); inZOI © KRAFTON (Steam); Genie 4 © Google DeepMind (демо из анонса). Подробности — на слайде 15.</p>
+  <aside class="notes"><p>В этом докладе нас интересует не создание игр с помощью ИИ, а игры, в которых ИИ становится частью взаимодействия с игроком.</p></aside>
+</section>
+
+<!-- ===================== 2. От алгоритмов к агентам ===================== -->
+<section class="slide" data-title="От алгоритмов к агентам">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-algo"/></svg></span><span class="num">00</span> Контекст · инструменты</div>
+  <h2>От алгоритмов к агентам</h2>
+  <div class="split" style="grid-template-columns: 820px 1fr; gap: 60px;">
+    <div class="approaches">
+      <div class="approach"><b>FSM</b><span>Переключение между состояниями</span></div>
+      <div class="approach"><b>Behavior Trees</b><span>Иерархический выбор действий</span></div>
+      <div class="approach"><b>GOAP</b><span>Планирование к заданной цели</span></div>
+      <div class="approach"><b>Utility AI</b><span>Оценка полезности действий</span></div>
+      <div class="approach nn"><b>Reinforcement Learning</b><span>Обучение стратегии по сигналу награды</span></div>
+      <div class="approach nn"><b>LLM / SLM</b><span>Интерпретация контекста и естественного языка</span></div>
+    </div>
+    <div>
+      <div class="diagram">
+        <h3>Классический цикл</h3>
+        <svg viewBox="0 0 860 170" role="img" aria-label="Схема: состояние, решение, действие и обратно к состоянию">
+          <rect class="svg-box" x="0" y="20" width="230" height="84" rx="14"/><text class="svg-t" x="115" y="62">Состояние</text>
+          <rect class="svg-box a" x="315" y="20" width="230" height="84" rx="14"/><text class="svg-t" x="430" y="62">Решение</text>
+          <rect class="svg-box" x="630" y="20" width="230" height="84" rx="14"/><text class="svg-t" x="745" y="62">Действие</text>
+          <path class="svg-line" d="M230 62H307" marker-end="url(#arr)"/>
+          <path class="svg-line" d="M545 62H622" marker-end="url(#arr)"/>
+          <path class="svg-line" d="M745 104V132H115V112" marker-end="url(#arr)" stroke-dasharray="6 6"/>
+          <text class="svg-s" x="430" y="156">мир меняется</text>
+        </svg>
+      </div>
+      <div class="diagram">
+        <h3>Гибридная схема</h3>
+        <svg viewBox="0 0 860 250" role="img" aria-label="Схема: контекст, модель, допустимое действие, игровой движок">
+          <rect class="svg-box" x="0" y="20" width="190" height="84" rx="14"/><text class="svg-t" x="95" y="62">Контекст</text>
+          <rect class="svg-box v" x="223" y="20" width="190" height="84" rx="14"/><text class="svg-t" x="318" y="62">Модель</text>
+          <rect class="svg-box" x="446" y="20" width="190" height="84" rx="14"/><text class="svg-t" x="541" y="50">Допустимое</text><text class="svg-t" x="541" y="78">действие</text>
+          <rect class="svg-box a" x="670" y="20" width="190" height="84" rx="14"/><text class="svg-t" x="765" y="50">Игровой</text><text class="svg-t" x="765" y="78">движок</text>
+          <path class="svg-line" d="M190 62H215" marker-end="url(#arr)"/>
+          <path class="svg-line v" d="M413 62H438" marker-end="url(#arr-v)"/>
+          <path class="svg-line a" d="M636 62H662" marker-end="url(#arr-a)"/>
+          <text class="svg-s" x="318" y="132">предлагает</text>
+          <text class="svg-s" x="541" y="132">проверка правил</text>
+          <text class="svg-s" x="765" y="132">исполняет</text>
+          <path class="svg-line" d="M765 150V205H95V112" marker-end="url(#arr)" stroke-dasharray="6 6"/>
+          <text class="svg-s" x="430" y="228">новое состояние игры</text>
+        </svg>
+      </div>
+      <p class="cap">Не хронология и не взаимоисключающие подходы: они сочетаются в одной игре.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Это не строгая хронология и не взаимоисключающие технологии. Классические алгоритмы могут обеспечивать сложное адаптивное поведение без нейросети. Обучение модели и её использование во время игры — разные процессы.</p></aside>
+</section>
+
+<!-- ===================== 3. Пять ролей ===================== -->
+<section class="slide" data-title="Пять ролей внутриигрового ИИ">
+  <h2 style="margin-top: 40px;">Пять ролей внутриигрового ИИ</h2>
+  <div class="roles">
+    <div class="role-card"><div class="big"><svg class="i"><use href="#i-persona"/></svg><span class="n">1</span></div><h3>Личность</h3><p>общается</p></div>
+    <div class="role-card"><div class="big"><svg class="i"><use href="#i-gamepad"/></svg><span class="n">2</span></div><h3>Участник</h3><p>действует</p></div>
+    <div class="role-card"><div class="big"><svg class="i"><use href="#i-society"/></svg><span class="n">3</span></div><h3>Общество</h3><p>взаимодействует с другими агентами</p></div>
+    <div class="role-card"><div class="big"><svg class="i"><use href="#i-director"/></svg><span class="n">4</span></div><h3>Режиссёр</h3><p>формирует игровой опыт</p></div>
+    <div class="role-card"><div class="big"><svg class="i"><use href="#i-world"/></svg><span class="n">5</span></div><h3>Мир</h3><p>генерирует саму интерактивную среду</p></div>
+  </div>
+  <div class="scale-arrow"><span>один персонаж</span><span>→</span><span>целый мир</span></div>
+  <p class="scale-note">Авторская классификация для доклада, а не общепринятый научный стандарт.</p>
+  <aside class="notes"><p>Пять ролей идут по нарастанию масштаба: от одного персонажа, с которым игрок разговаривает, до модели, которая генерирует всю среду. Это авторская классификация для доклада, не общепринятый научный стандарт. Дальше разберём по одному-два примера на каждую роль.</p></aside>
+</section>
+
+<!-- ===================== 4. Where Winds Meet ===================== -->
+<section class="slide" data-title="ИИ как личность: Where Winds Meet">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-persona"/></svg></span><span class="num">01</span> Роль · Личность</div>
+  <div class="split">
+    <div>
+      <h2>ИИ как личность: Where Winds Meet</h2>
+      <p class="lead">Разговор становится игровым взаимодействием.</p>
+      <ul class="points">
+        <li>Свободный текстовый и голосовой диалог с NPC.</li>
+        <li>Ответы формируются непосредственно во время игры.</li>
+        <li>Игрок формулирует собственные реплики вместо выбора готовых вариантов.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>выпущенная игра</span></strong>Релиз в Steam 14 ноября 2025 года. AI-диалоги подтверждены раскрытием разработчика в Steam.</div>
+    </div>
+    <div>
+      <figure class="shot">
+        <img src="assets/images/where-winds-meet.jpg" alt="Where Winds Meet: герой встречает персонажа на берегу озера">
+        <figcaption><b>Where Winds Meet</b> · © NetEase Games / Everstone Studio · официальный скриншот <a href="https://store.steampowered.com/app/3564740/Where_Winds_Meet/" target="_blank" rel="noopener">Steam</a>. Кадр мира игры: в официальной галерее нет кадра окна AI-диалога.</figcaption>
+      </figure>
+      <p class="quote" style="margin-top: 26px;">Раскрытие ИИ в Steam: <q>AI-driven NPC text and voice chat that responds to player input in real time</q></p>
+    </div>
+  </div>
+  <p class="src">Источник: <a href="https://store.steampowered.com/app/3564740/Where_Winds_Meet/" target="_blank" rel="noopener">Where Winds Meet — Steam, AI Generated Content Disclosure</a></p>
+  <aside class="notes"><p>Сам факт свободного диалога не означает, что каждый NPC обладает долговременной памятью или автономными целями. Важно, влияет ли разговор на дальнейшее прохождение, а не только на текст ответа.</p></aside>
+</section>
+
+<!-- ===================== 5. Dead Meat ===================== -->
+<section class="slide" data-title="Когда разговор — основная механика: Dead Meat">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-persona"/></svg></span><span class="num">01</span> Роль · Личность</div>
+  <div class="split wide-media">
+    <div>
+      <h2 style="font-size: 54px;">Когда разговор — основная механика: Dead&nbsp;Meat</h2>
+      <ul class="points">
+        <li>Детективная игра: игрок сам формулирует вопросы подозреваемым — голосом или с клавиатуры.</li>
+        <li>Персонажи эмоционально реагируют на тактику допроса.</li>
+        <li>Разговор — способ найти улики и раскрыть дело.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>анонс</span></strong>На 07.12.2026 Steam указывает выход в 2027 году.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/dead-meat-interrogation.jpg" alt="Dead Meat: допрос подозреваемой, справа стенограмма вопросов, микрофон и индикатор эмоции DEFENSIVE">
+      <figcaption><b>Dead Meat</b> · © Meaning Machine · официальный скриншот <a href="https://store.steampowered.com/app/2628740/Dead_Meat/" target="_blank" rel="noopener">Steam</a>: стенограмма допроса, кнопка микрофона и реакция подозреваемой («DEFENSIVE»).</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источники: <a href="https://store.steampowered.com/app/2628740/Dead_Meat/" target="_blank" rel="noopener">Dead Meat — Steam</a> · <a href="https://www.nvidia.com/en-us/geforce/news/nvidia-ace-autonomous-ai-companions-pubg-naraka-bladepoint/" target="_blank" rel="noopener">NVIDIA ACE: Dead Meat</a> (локальная версия на SLM Mistral-NeMo-Minitron-8B)</p>
+  <aside class="notes"><p>Это пример механики, где свободная формулировка вопроса имеет потенциальную игровую ценность. Содержание дела и истинность улик желательно контролировать отдельно от языковой модели.</p><p>По данным NVIDIA, на CES 2025 игру показали с локальной генерацией диалогов на GPU; раньше она использовала облачные LLM.</p></aside>
+</section>
+
+<!-- ===================== 6. PUBG Ally ===================== -->
+<section class="slide" data-title="ИИ как участник: PUBG Ally">
+  <div class="role v"><span class="ico"><svg class="i"><use href="#i-gamepad"/></svg></span><span class="num">02</span> Роль · Участник</div>
+  <div class="split">
+    <div>
+      <h2>ИИ как участник: PUBG Ally</h2>
+      <p class="lead">Напарник, которому можно объяснить, что делать.</p>
+      <ul class="points">
+        <li>Голосовое взаимодействие и учёт текущего матча.</li>
+        <li>Координация действий, поиск предметов и помощь в бою.</li>
+        <li>Память о предпочтениях игрока между матчами.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>публичная бета (прошедшая)</span></strong>Проходила 17–30 июня 2026 года в режиме Arcade. Постоянная доступность функции здесь не утверждается.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/pubg-ally-gameplay.jpg" alt="PUBG Ally в матче: строка напарника «Enemy Spotted! I'm covering.»">
+      <figcaption><b>PUBG: BATTLEGROUNDS · PUBG Ally</b> · © KRAFTON · кадр из официального видео <a href="https://www.youtube.com/watch?v=wEKUSMqrbzQ" target="_blank" rel="noopener">NVIDIA GeForce «Introducing PUBG Ally»</a>: реплика напарника в бою.</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источник: <a href="https://developer.nvidia.com/blog/how-krafton-built-pubg-ally-a-co-playable-character-powered-by-nvidia-ace/" target="_blank" rel="noopener">NVIDIA / KRAFTON, техническое интервью от 25.06.2026</a></p>
+  <aside class="notes"><p>KRAFTON называет такого союзника CPC (Co-Playable Character). Это термин разработчика, а не общепринятая замена NPC.</p></aside>
+</section>
+
+<!-- ===================== 7. Архитектура PUBG Ally ===================== -->
+<section class="slide" data-title="Как работает гибридный ИИ PUBG Ally">
+  <div class="role v"><span class="ico"><svg class="i"><use href="#i-gamepad"/></svg></span><span class="num">02</span> Роль · Участник</div>
+  <h2>Как работает гибридный ИИ PUBG Ally</h2>
+  <div class="arch">
+    <svg viewBox="0 0 1700 540" role="img" aria-label="Схема PUBG Ally: голос игрока, распознавание речи, языковая модель 2B с состоянием матча и памятью, синтез речи и дерево поведения, действия в игре">
+      <rect x="325" y="10" width="1075" height="368" rx="20" fill="none" stroke="#6008c4" stroke-opacity=".5" stroke-dasharray="8 8" stroke-width="2"/>
+      <text class="svg-s" x="1385" y="36" style="text-anchor:end; fill:#6008c4; font-weight:700">локально на GPU игрока</text>
+
+      <rect class="svg-box" x="0" y="40" width="270" height="96" rx="14"/><text class="svg-t" x="135" y="88">Голос игрока</text>
+      <rect class="svg-box" x="0" y="212" width="270" height="96" rx="14"/><text class="svg-t" x="135" y="260">Состояние матча</text>
+      <rect class="svg-box" x="0" y="384" width="270" height="96" rx="14"/><text class="svg-t" x="135" y="432">Память</text>
+
+      <rect class="svg-box" x="345" y="40" width="270" height="96" rx="14"/><text class="svg-t" x="480" y="76">Распознавание</text><text class="svg-t" x="480" y="104">речи</text>
+
+      <rect class="svg-box v" x="700" y="170" width="320" height="180" rx="18"/>
+      <text class="svg-t" x="860" y="232" style="font-size:28px">Языковая модель</text>
+      <text class="svg-t" x="860" y="270" style="font-size:40px; fill:#6008c4; font-weight:800">2B</text>
+      <text class="svg-s" x="860" y="310">понимает намерение</text>
+      <text class="svg-s" x="860" y="150" style="fill:#6008c4">System 2 · обдуманные решения</text>
+
+      <rect class="svg-box" x="1110" y="60" width="270" height="96" rx="14"/><text class="svg-t" x="1245" y="108">Синтез речи</text>
+      <text class="svg-s" x="1245" y="180">голос союзника</text>
+
+      <rect class="svg-box a" x="1110" y="400" width="270" height="96" rx="14"/><text class="svg-t" x="1245" y="436">Дерево</text><text class="svg-t" x="1245" y="464">поведения</text>
+      <rect class="svg-box a" x="1430" y="400" width="270" height="96" rx="14"/><text class="svg-t" x="1565" y="436">Действия</text><text class="svg-t" x="1565" y="464">в игре</text>
+      <text class="svg-s" x="1405" y="526" style="fill:#211533">System 1 · реакции на частоте игрового тика</text>
+
+      <path class="svg-line" d="M270 88H337" marker-end="url(#arr)"/>
+      <path class="svg-line" d="M615 88H655V215H692" marker-end="url(#arr)"/>
+      <path class="svg-line" d="M270 260H692" marker-end="url(#arr)"/>
+      <path class="svg-line" d="M270 432H655V305H692" marker-end="url(#arr)"/>
+      <path class="svg-line v" d="M1020 215H1065V108H1102" marker-end="url(#arr-v)"/>
+      <path class="svg-line v" d="M1020 305H1065V448H1102" marker-end="url(#arr-v)"/>
+      <path class="svg-line a" d="M1380 448H1422" marker-end="url(#arr-a)"/>
+    </svg>
+  </div>
+  <div class="arch-foot">
+    <p class="claim">Нейросеть понимает намерение. <span class="accent">Классический ИИ исполняет действия.</span></p>
+    <p>Модель (Mistral-NeMo-Minitron-2B) работает локально на GPU; дерево поведения отвечает за быстрые реакции без ожидания языкового рассуждения.</p>
+  </div>
+  <p class="src">Источник: <a href="https://developer.nvidia.com/blog/how-krafton-built-pubg-ally-a-co-playable-character-powered-by-nvidia-ace/" target="_blank" rel="noopener">NVIDIA / KRAFTON, архитектура PUBG Ally</a> · схема упрощена</p>
+  <aside class="notes"><p>Модель получает авторитетные данные движка через специальные инструменты наблюдения. Это не универсальный агент с неограниченными возможностями. Схема упрощённая.</p><p>В интервью KRAFTON описывает это как System 1 / System 2: быстрые рефлексы — дерево поведения, обдуманные решения и речь — языковая модель. Квантованная модель помещается в остаток VRAM после самой игры, по их словам — от 8 ГБ видеопамяти.</p></aside>
+</section>
+
+<!-- ===================== 8. Ubisoft Teammates ===================== -->
+<section class="slide" data-title="Ubisoft Teammates: голос как управление">
+  <div class="role v"><span class="ico"><svg class="i"><use href="#i-gamepad"/></svg></span><span class="num">02</span> Роль · Участник</div>
+  <div class="split">
+    <div>
+      <h2>Ubisoft Teammates: голос как управление</h2>
+      <ul class="points">
+        <li>Тактический шутер с союзниками Софией и Пабло.</li>
+        <li>Игрок формулирует голосовые команды, связанные с окружением.</li>
+        <li>Персонажи импровизируют в рамках заданного лора и мотивации.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>закрытый эксперимент</span></strong>Играбельный исследовательский проект, представлен 21 ноября 2025 года; закрытый плейтест на несколько сотен игроков.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/ubisoft-teammates.jpg" alt="Ubisoft Teammates: персонажи София и Пабло">
+      <figcaption><b>Teammates</b> · © Ubisoft · официальная иллюстрация Софии и Пабло из <a href="https://news.ubisoft.com/en-gb/article/3mWlITIuWuu0MoVuR6o8ps/ubisoft-reveals-teammates-an-ai-experiment-to-change-the-game" target="_blank" rel="noopener">анонса Ubisoft</a> (не игровой кадр).</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источник: <a href="https://news.ubisoft.com/en-gb/article/3mWlITIuWuu0MoVuR6o8ps/ubisoft-reveals-teammates-an-ai-experiment-to-change-the-game" target="_blank" rel="noopener">Ubisoft — официальный анонс Teammates, 21.11.2025</a></p>
+  <aside class="notes"><p>Разница с голосовым меню команд заключается в интерпретации намерения в контексте. Автор всё ещё задаёт характер и границы поведения: нарративный директор описывает это как «заборы», внутри которых NPC импровизируют.</p><p>Отдельно отметить, что качественный ИИ-противник не обязан всегда побеждать: он должен создавать интересное и честное сопротивление.</p></aside>
+</section>
+
+<!-- ===================== 9. Smallville ===================== -->
+<section class="slide" data-title="ИИ как общество: Smallville">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-society"/></svg></span><span class="num">03</span> Роль · Общество</div>
+  <div class="split wide-media" style="grid-template-columns: 640px 1fr;">
+    <div>
+      <h2>ИИ как общество: Smallville</h2>
+      <p class="lead">25 агентов в виртуальном городе.</p>
+      <div class="flow" aria-label="Цикл агента"><span>Восприятие</span><i>→</i><span>Память</span><i>→</i><span>Рефлексия</span><i>→</i><span>Планирование</span><i>→</i><span>Действие</span></div>
+      <ul class="points">
+        <li>Воспоминания, рефлексия и планирование.</li>
+        <li>Общение и распространение информации.</li>
+        <li>Коллективные события из локальных взаимодействий.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>исследовательский прототип</span></strong>Stanford / Google Research, 2023 год: историческая основа, а не свежий релиз игры.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/smallville-map.jpg" alt="Карта Smallville: город с агентами и выносками их диалогов" style="aspect-ratio: auto; object-fit: contain; background: #fff;">
+      <figcaption><b>Generative Agents: Smallville</b> · © Park et al. · изображение из <a href="https://github.com/joonspk-research/generative_agents" target="_blank" rel="noopener">официального репозитория</a> (Apache-2.0).</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источники: <a href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener">Park et al., Generative Agents (2023)</a> · <a href="https://github.com/joonspk-research/generative_agents" target="_blank" rel="noopener">официальный репозиторий</a></p>
+  <aside class="notes"><p>Исследователи показали распространение приглашений на вечеринку (на День святого Валентина) и координацию персонажей. Это ограниченная демонстрация эмерджентного поведения, не доказательство существования сознания или полноценного виртуального общества.</p></aside>
+</section>
+
+<!-- ===================== 10. inZOI ===================== -->
+<section class="slide" data-title="inZOI: социальная симуляция в реальной игре">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-society"/></svg></span><span class="num">03</span> Роль · Общество</div>
+  <div class="split">
+    <div>
+      <h2>inZOI: социальная симуляция в реальной игре</h2>
+      <p class="lead">Smart Zoi — нейросетевая составляющая поведения персонажей.</p>
+      <ul class="points">
+        <li>Улучшение контекстного выбора поведения.</li>
+        <li>v0.12.0 (2 декабря 2026): задания персонажам на естественном языке.</li>
+        <li>Эмоциональные записи хранятся в отдельном интерфейсе памяти.</li>
+      </ul>
+      <div class="status"><strong>Статус: <span>игра в раннем доступе</span> · функция экспериментальная</strong>inZOI в раннем доступе Steam с 27.03.2025; Smart Zoi включается в настройках — симуляция работает и без неё.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/inzoi-smart-zoi.jpg" alt="inZOI: персонажи на улице, в интерфейсе переключатель Smart Zoi ON">
+      <img class="inset" src="assets/images/inzoi-smart-zoi-analysis.jpg" alt="inZOI: панель Smart Zoi Analysis с расписанием персонажа">
+      <figcaption><b>inZOI</b> · © KRAFTON · кадры из официального видео <a href="https://www.youtube.com/watch?v=Pk9z1upOj3U" target="_blank" rel="noopener">NVIDIA GeForce «inZOI — Co-Playable Characters»</a>: переключатель Smart Zoi и панель анализа расписания.</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источники: <a href="https://playinzoi.com/en/news/11409" target="_blank" rel="noopener">KRAFTON, примечания к v0.12.0</a> · <a href="https://playinzoi.com/en/news/8419" target="_blank" rel="noopener">Smart Zoi — системные требования</a> · <a href="https://store.steampowered.com/app/2456740/inZOI/" target="_blank" rel="noopener">inZOI — Steam</a></p>
+  <aside class="notes"><p>Свежий кейс, позволяющий связать исследования автономных персонажей с коммерческими симуляторами жизни. Не утверждать, что всё общество управляется LLM: Smart Zoi — экспериментальная опция с высокими системными требованиями, её включают отдельно.</p></aside>
+</section>
+
+<!-- ===================== 11. Режиссёр ===================== -->
+<section class="slide" data-title="ИИ как режиссёр: от Left 4 Dead к AI Dungeon">
+  <div class="role v"><span class="ico"><svg class="i"><use href="#i-director"/></svg></span><span class="num">04</span> Роль · Режиссёр</div>
+  <h2>ИИ как режиссёр: от Left 4 Dead к AI Dungeon</h2>
+  <div class="two-col">
+    <div class="col-card">
+      <figure class="shot">
+        <img src="assets/images/left-4-dead.jpg" alt="Left 4 Dead: выжившие отбиваются от заражённых">
+        <figcaption><b>Left 4 Dead</b> · © Valve · официальный скриншот <a href="https://store.steampowered.com/app/500/Left_4_Dead/" target="_blank" rel="noopener">Steam</a></figcaption>
+      </figure>
+      <h3>Left 4 Dead <small>(2008)</small></h3>
+      <span class="chip a">классический AI Director</span><span class="chip o">не LLM</span><span class="chip o">выпущенная игра</span>
+      <p>Управляет темпом и интенсивностью столкновений.</p>
+    </div>
+    <div class="col-card">
+      <figure class="shot">
+        <div class="aid-ui"><img src="assets/images/ai-dungeon-ui.jpg" alt="AI Dungeon: панель хода с режимами Do, Say, Story, See и полем «What do you do?»"></div>
+        <figcaption><b>AI Dungeon</b> · © Latitude · интерфейс хода из <a href="https://help.voyage.io/getting-started" target="_blank" rel="noopener">официального руководства</a></figcaption>
+      </figure>
+      <h3>AI Dungeon</h3>
+      <span class="chip v">генеративный рассказчик</span><span class="chip o">выпущенная игра</span>
+      <p>Продолжает историю по действиям игрока, вводит персонажей и события прямо во время игры.</p>
+    </div>
+  </div>
+  <p class="src">Источники: <a href="https://www.valvesoftware.com/en/publications" target="_blank" rel="noopener">Valve — M. Booth, «The AI Systems of Left 4 Dead» (AIIDE 2009)</a> · <a href="https://help.voyage.io/getting-started" target="_blank" rel="noopener">Latitude — руководство AI Dungeon</a></p>
+  <aside class="notes"><p>Режиссёр выбирает, что произойдёт дальше. Классические правила могут управлять темпом, языковые модели — формировать повествование. Эти функции не обязательно реализовывать одной технологией.</p><p>Кадр — из первого Left 4 Dead (2008), как и доклад Valve.</p></aside>
+</section>
+
+<!-- ===================== 12. Genie 4 ===================== -->
+<section class="slide" data-title="ИИ как мир: Genie 4">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-world"/></svg></span><span class="num">05</span> Роль · Мир</div>
+  <div class="split">
+    <div>
+      <h2>ИИ как мир: Genie 4</h2>
+      <p class="lead">Модель генерирует интерактивную среду в ответ на действия пользователя.</p>
+      <ul class="points">
+        <li>Управление камерой и перемещением в реальном времени.</li>
+        <li>Изменение сцены естественным языком.</li>
+        <li>Генерация звука и реплик персонажей.</li>
+      </ul>
+      <div class="specs"><span class="chip o">720p · до 24 кадров/с</span><span class="chip o">превью для доверенных тестеров</span></div>
+      <div class="status"><strong>Статус: <span>исследовательский прототип</span></strong>Google DeepMind: анонс 27.10.2026, карточка модели 18.11.2026. Не выпущенная видеоигра.</div>
+    </div>
+    <figure class="shot">
+      <img src="assets/images/genie-4-demo.jpg" alt="Genie 4: интерактивная сцена на железнодорожной станции, клавиши WASD и поле текстового запроса">
+      <button class="play-video" data-src="https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/6M5UjZJz39r6PWJE/wm_genie4_demo_japanese_train_station_UI_with_disclaimer_16x9_final.webm">▶ Видео демо (без звука)</button>
+      <figcaption><b>Genie 4</b> · © Google DeepMind · кадр записи интерактивного демо из <a href="https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/" target="_blank" rel="noopener">анонса</a>: клавиши WASD и текстовый запрос.</figcaption>
+    </figure>
+  </div>
+  <p class="src">Источники: <a href="https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/" target="_blank" rel="noopener">анонс и видео Genie 4</a> · <a href="https://deepmind.google/models/model-cards/genie-4/" target="_blank" rel="noopener">карточка модели (ограничения)</a></p>
+  <aside class="notes"><p>DeepMind прямо пишет об ограничениях: согласованность держится в коротких сессиях, а детали и постоянство объектов «плывут» со временем, после сложных правок и при перемещении по сцене. Генерация правдоподобных кадров не гарантирует сохранение инвентаря, физических правил, экономики или долговременного состояния. Это пограничный кейс, показывающий направление исследований.</p></aside>
+</section>
+
+<!-- ===================== 13. Проблемы ===================== -->
+<section class="slide" data-title="Проблемы с точки зрения геймдизайна">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-risk"/></svg></span><span class="num">06</span> Геймдизайн · Риски</div>
+  <h2>Проблемы с точки зрения геймдизайна</h2>
+  <div class="pairs">
+    <div class="pair"><span class="op">Свободный диалог</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>Противоречия лору</span></div>
+    <div class="pair"><span class="op">Автономные действия</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>Потеря контроля и баланса</span></div>
+    <div class="pair"><span class="op">Долгая память</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>Ошибочные воспоминания и приватность</span></div>
+    <div class="pair"><span class="op">Персонализация</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>Непредсказуемая сложность</span></div>
+    <div class="pair"><span class="op">Генеративный мир</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>Нестабильные правила</span></div>
+    <div class="pair"><span class="op">Локальная / облачная модель</span><span class="arrow">→</span><span class="risk"><svg class="i"><use href="#i-risk"/></svg>VRAM, задержки, стоимость</span></div>
+  </div>
+  <p class="rule"><b>Модель предлагает — движок проверяет</b> доступность, ресурсы и правила.</p>
+  <aside class="notes"><p>Для NPC желательно отделять высказывание от изменения игрового состояния. Модель может предложить действие, но движок проверяет доступность, ресурсы и правила. Иммерсивность необходимо проверять на игроках, а не измерять только качеством текста модели.</p></aside>
+</section>
+
+<!-- ===================== 14. Вывод ===================== -->
+<section class="slide theme-cover" data-title="Вывод">
+  <div class="role"><span class="ico"><svg class="i"><use href="#i-gamepad"/></svg></span><span class="num">07</span> Вывод</div>
+  <div class="final-grid">
+    <div>
+      <p class="statement">Хороший игровой ИИ — не самый умный, а тот, который <em>делает игру интереснее.</em></p>
+      <ul class="points">
+        <li>Нейросети дают новые способы взаимодействовать с игровым миром.</li>
+        <li>Гибридные архитектуры сочетают гибкость и предсказуемость.</li>
+        <li>Автономность полезна, когда поддерживает игровой замысел.</li>
+      </ul>
+    </div>
+    <div>
+      <figure class="shot">
+        <img src="assets/images/pubg-ally-gameplay.jpg" alt="PUBG Ally в матче">
+        <figcaption><b>PUBG Ally</b> · © KRAFTON · видео NVIDIA GeForce</figcaption>
+      </figure>
+      <div class="mini-roles" aria-label="Пять ролей ИИ">
+        <div><svg class="i"><use href="#i-persona"/></svg><span>Личность</span></div>
+        <div><svg class="i"><use href="#i-gamepad"/></svg><span>Участник</span></div>
+        <div><svg class="i"><use href="#i-society"/></svg><span>Общество</span></div>
+        <div><svg class="i"><use href="#i-director"/></svg><span>Режиссёр</span></div>
+        <div><svg class="i"><use href="#i-world"/></svg><span>Мир</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ask"><small>Вопрос аудитории</small>Если NPC способен ответить на любой вопрос, но не способен изменить игровой мир, стал ли он лучше как игровой персонаж?</div>
+  <aside class="notes"><p>Вернуться к пяти ролям: личность, участник, общество, режиссёр, мир. Во всех удачных примерах нейросеть встроена в игровые правила, а не заменяет их. Закончить вопросом аудитории и дать время на ответы.</p></aside>
+</section>
+
+<!-- ===================== 15. Источники ===================== -->
+<section class="slide" data-title="Источники">
+  <div class="role v"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span class="num">08</span> Библиография</div>
+  <h2>Источники</h2>
+  <div class="biblio">
+    <div>
+      <h3>Игры</h3>
+      <ul>
+        <li><a href="https://store.steampowered.com/app/3564740/Where_Winds_Meet/" target="_blank" rel="noopener">Where Winds Meet — Steam</a>, 2025</li>
+        <li><a href="https://store.steampowered.com/app/2628740/Dead_Meat/" target="_blank" rel="noopener">Dead Meat — Steam</a>, статус на 07.12.2026</li>
+        <li><a href="https://playinzoi.com/en/news/11409" target="_blank" rel="noopener">KRAFTON — inZOI v0.12.0</a>, 02.12.2026</li>
+        <li><a href="https://playinzoi.com/en/news/8419" target="_blank" rel="noopener">KRAFTON — Smart Zoi, системные требования</a>, 2025</li>
+        <li><a href="https://help.voyage.io/getting-started" target="_blank" rel="noopener">Latitude — AI Dungeon Guidebook</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Разработчики и платформы</h3>
+      <ul>
+        <li><a href="https://developer.nvidia.com/blog/how-krafton-built-pubg-ally-a-co-playable-character-powered-by-nvidia-ace/" target="_blank" rel="noopener">NVIDIA / KRAFTON — PUBG Ally, техническая архитектура</a>, 25.06.2026</li>
+        <li><a href="https://www.nvidia.com/en-us/geforce/news/nvidia-ace-autonomous-ai-companions-pubg-naraka-bladepoint/" target="_blank" rel="noopener">NVIDIA — автономные игровые персонажи ACE</a>, 2025</li>
+        <li><a href="https://news.ubisoft.com/en-gb/article/3mWlITIuWuu0MoVuR6o8ps/ubisoft-reveals-teammates-an-ai-experiment-to-change-the-game" target="_blank" rel="noopener">Ubisoft — Teammates</a>, 21.11.2025</li>
+        <li><a href="https://www.valvesoftware.com/en/publications" target="_blank" rel="noopener">Valve — Publications</a> (M. Booth, The AI Systems of Left 4 Dead, 2009)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Исследования</h3>
+      <ul>
+        <li><a href="https://arxiv.org/abs/2304.03442" target="_blank" rel="noopener">Park et al. — Generative Agents</a>, 2023</li>
+        <li><a href="https://github.com/joonspk-research/generative_agents" target="_blank" rel="noopener">Generative Agents — репозиторий</a></li>
+        <li><a href="https://deepmind.google/blog/genie-4-a-new-generation-of-world-simulation/" target="_blank" rel="noopener">DeepMind — Genie 4</a>, 27.10.2026</li>
+        <li><a href="https://deepmind.google/models/model-cards/genie-4/" target="_blank" rel="noopener">DeepMind — Genie 4 Model Card</a>, 18.11.2026</li>
+      </ul>
+    </div>
+  </div>
+  <p class="credits">Изображения используются в образовательных целях; права принадлежат правообладателям. Where Winds Meet — NetEase Games / Everstone Studio (скриншот Steam). Dead Meat — Meaning Machine (скриншот Steam). PUBG Ally и inZOI — KRAFTON (кадры видео NVIDIA GeForce на YouTube; inZOI на титуле — скриншот Steam). Teammates — Ubisoft (иллюстрация из анонса). Smallville — Park et al. (репозиторий, Apache-2.0). Left 4 Dead — Valve (скриншот Steam). AI Dungeon — Latitude (руководство). Genie 4 — Google DeepMind (кадр демо из анонса). Схемы и пиктограммы — авторские. Материалы актуальны на 7 декабря 2026 года.</p>
+  <aside class="notes"><p>Все ссылки кликабельны. Статусы кейсов указаны на дату доклада — 7 декабря 2026 года.</p></aside>
+</section>
+
+  <div class="counter" aria-label="Номер слайда"></div>
+  <nav class="controls" aria-label="Управление презентацией">
+    <span class="remote-dot" data-state="off" aria-hidden="true"></span>
+    <button id="prev" aria-label="Предыдущий слайд" title="Назад (←)">←</button>
+    <button id="next" aria-label="Следующий слайд" title="Вперёд (→, пробел)">→</button>
+    <button id="notes" aria-pressed="false" title="Заметки докладчика (N)">N</button>
+    <button id="fullscreen" aria-pressed="false" title="Полный экран (F) · чёрный экран — B">⛶</button>
+  </nav>
+  <div class="progress" aria-hidden="true"><i></i></div>
+  <div class="blackout" aria-hidden="true"></div>
+</main>
+</div>
+
+<div class="notes-panel" hidden></div>
+
+<script src="deck.js"></script>
+<!-- Пульт: /game-ai/remote/. Презентация работает и без этих файлов. -->
+<script src="vendor/peerjs.min.js" defer></script>
+<script src="js/remote-protocol.js" defer></script>
+<script src="js/presentation-remote.js" defer></script>
+<script src="js/deck-adapter.js" defer></script>
+</body>
+</html>

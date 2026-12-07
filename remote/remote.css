@@ -58,10 +58,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 @keyframes pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .conn i { animation: none !important; } }
 
-.meta { justify-content: space-between; padding: 6px 0 10px; }
-.timer { display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
-.timer small { font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: .08em; }
-.timer b { font-size: 26px; font-weight: 750; }
+.meta { justify-content: flex-end; padding: 6px 0 10px; }
 .counter { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .progress { height: 4px; margin: 0 calc(-1 * max(14px, env(safe-area-inset-right))) 0 calc(-1 * max(14px, env(safe-area-inset-left))); background: rgba(255, 255, 255, .2); }
 .progress i { display: block; height: 100%; width: 0; background: #fff; transition: width .25s ease; }
@@ -100,7 +97,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 .notes-body code { font-size: 13px; word-break: break-all; color: var(--violet); }
 
 /* ---------- Кнопки ---------- */
-.tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--gap); }
+.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: var(--gap); }
 .tools button {
   height: 46px;
   border: 1px solid var(--line);
@@ -192,7 +189,7 @@ button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .meta { padding: 2px 0 6px; }
-  .timer b, .counter { font-size: 20px; }
+  .counter { font-size: 20px; }
   .content { padding: 6px 0; }
   .current .preview { max-height: 42dvh; aspect-ratio: auto; height: 42dvh; }
   .content { padding-bottom: 12px; }

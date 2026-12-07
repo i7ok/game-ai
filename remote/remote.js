@@ -30,7 +30,6 @@
   let attempt = 0, retryTimer = 0, openTimer = 0, pingTimer = 0;
   let lastHeard = 0, everConnected = false;
   let st = null, lastSession = null, lastSeq = -1;
-  let clockOffset = 0;               // hostNow ≈ Date.now() + clockOffset
   let myLastCmd = null;
 
   // ---------- Интерфейс ----------
@@ -75,19 +74,6 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
   }
-
-  const pad = n => String(n).padStart(2, '0');
-  function fmt(ms) {
-    const s = Math.max(0, Math.floor(ms / 1000));
-    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-    return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60);
-  }
-  function tick() {
-    if (!st) return;
-    const hostNow = Date.now() + clockOffset;
-    $('totalTimer').textContent = fmt(hostNow - st.startedAt);
-  }
-  setInterval(tick, 500);
 
   // Превью: сама презентация в iframe в режиме ?preview (без пульта и кнопок)
   const frames = {};
@@ -156,7 +142,6 @@
     showPreview('cur', 'curPreview', st.index);
     showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null);
     if ($('list').open) renderList();
-    tick();
   }
 
   // ---------- Сеть ----------
@@ -238,17 +223,12 @@
     const m = P.validateHostMessage(raw);
     if (!m) return;                                                 // некорректные данные игнорируются
     lastHeard = Date.now();
-    if (m.type === 'pong') {
-      const now = Date.now(), rtt = now - m.t;
-      if (rtt >= 0 && rtt < 10000) clockOffset = m.hostNow + rtt / 2 - now;
-      return;
-    }
+    if (m.type === 'pong') return;                                  // ответ на heartbeat
     if (m.type === 'error') { console.warn('Presentation rejected message:', m.code); return; }
     // state: принимаем только более новое состояние той же сессии или любое новой сессии
     if (m.session === lastSession && m.seq <= lastSeq) return;
     const changedSlide = !st || st.index !== m.index || st.black !== m.black;
     lastSession = m.session; lastSeq = m.seq;
-    if (!st) clockOffset = m.hostNow - Date.now();
     st = m;
     setConn('connected');
     render();

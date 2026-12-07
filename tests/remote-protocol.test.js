@@ -63,9 +63,9 @@ test('команды: некорректные и неизвестные отк�
 function sampleState(over) {
   const slides = [{ id: 'slide-1', title: 'Титул' }, { id: 'slide-2', title: 'Второй' }];
   return Object.assign({
-    v: 1, type: 'state', session: 'abc123', seq: 1, cause: null, hostNow: Date.now(),
+    v: 1, type: 'state', session: 'abc123', seq: 1, cause: null,
     deckTitle: 'Deck', index: 0, total: 2, slideId: 'slide-1', title: 'Титул', nextTitle: 'Второй',
-    notes: ['Заметка'], black: false, startedAt: Date.now() - 1000, slideChangedAt: Date.now(), slides
+    notes: ['Заметка'], black: false, slides
   }, over || {});
 }
 
@@ -80,7 +80,7 @@ test('состояние: некорректное отклоняется', () =
   const bad = [
     sampleState({ index: 2 }), sampleState({ total: 0 }), sampleState({ black: 'yes' }),
     sampleState({ slides: [] }), sampleState({ session: 'bad session' }), sampleState({ seq: -1 }),
-    sampleState({ notes: 'text' }), sampleState({ startedAt: 'yesterday' }), sampleState({ v: 0 }),
+    sampleState({ notes: 'text' }), sampleState({ black: 'yes' }), sampleState({ v: 0 }),
     { v: 1, type: 'unknown' }
   ];
   for (const m of bad) assert.equal(P.validateHostMessage(m), null);

@@ -13,7 +13,7 @@
   const ID_PREFIX = 'pres-remote-';
   const COMMANDS = Object.freeze([
     'NEXT_SLIDE', 'PREV_SLIDE', 'GOTO_SLIDE', 'FIRST_SLIDE', 'LAST_SLIDE',
-    'TOGGLE_BLACK_SCREEN', 'RESET_TIMER', 'REQUEST_STATE'
+    'TOGGLE_BLACK_SCREEN', 'REQUEST_STATE'
   ]);
   const LIMITS = Object.freeze({
     clientBytes: 1024,        // команда/ping от пульта
@@ -115,7 +115,7 @@
     const m = parse(raw, LIMITS.hostBytes);
     if (!m || m.v !== VERSION) return null;
     if (m.type === 'pong') {
-      return isTime(m.t) && isTime(m.hostNow) ? { v: VERSION, type: 'pong', t: m.t, hostNow: m.hostNow } : null;
+      return isTime(m.t) ? { v: VERSION, type: 'pong', t: m.t } : null;
     }
     if (m.type === 'error') {
       const code = str(m.code, 64);
@@ -124,7 +124,6 @@
     if (m.type !== 'state') return null;
     if (!isInt(m.total, 1, LIMITS.slides) || !isInt(m.index, 0, m.total - 1)) return null;
     if (!isInt(m.seq, 0, Number.MAX_SAFE_INTEGER) || typeof m.session !== 'string' || !TOKEN_RE.test(m.session)) return null;
-    if (!isTime(m.hostNow) || !isTime(m.startedAt) || !isTime(m.slideChangedAt)) return null;
     if (typeof m.black !== 'boolean') return null;
     if (!Array.isArray(m.notes) || !Array.isArray(m.slides) || m.slides.length !== m.total) return null;
     const slides = [];
@@ -141,7 +140,6 @@
       session: m.session,
       seq: m.seq,
       cause: typeof m.cause === 'string' && TOKEN_RE.test(m.cause) ? m.cause : null,
-      hostNow: m.hostNow,
       deckTitle: str(m.deckTitle, LIMITS.titleChars) || '',
       index: m.index,
       total: m.total,
@@ -150,8 +148,6 @@
       nextTitle: m.nextTitle === null ? null : (str(m.nextTitle, LIMITS.titleChars) || null),
       notes,
       black: m.black,
-      startedAt: m.startedAt,
-      slideChangedAt: m.slideChangedAt,
       slides
     };
   }
@@ -160,7 +156,7 @@
 
   const command = (cmd, extra) => Object.assign({ v: VERSION, type: 'cmd', id: makeId(12), cmd }, extra || {});
   const ping = () => ({ v: VERSION, type: 'ping', t: Date.now() });
-  const pong = t => ({ v: VERSION, type: 'pong', t, hostNow: Date.now() });
+  const pong = t => ({ v: VERSION, type: 'pong', t });
   const error = (code, ref) => ({ v: VERSION, type: 'error', code, ref: ref || null });
 
   return Object.freeze({

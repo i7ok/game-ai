@@ -34,16 +34,11 @@
 
     const hostId = P.hostIdFor(opts.presentationUrl || location.href);
     const session = P.makeId(10);
-    const timerKey = 'pres-remote-timer:' + hostId;
     const conns = new Map();                 // DataConnection → { lastSeen }
     const seen = new Set(), seenOrder = [];  // защита от повторного исполнения команды
     let peer = null, attempt = 0, retryTimer = 0, stopped = false;
     let seq = 0, executing = false, status = 'starting';
     let slides = adapter.getSlides();
-    let lastIndex = adapter.getIndex();
-    let slideChangedAt = Date.now();
-    let startedAt = Number(sessionStorage.getItem(timerKey)) || Date.now();
-    sessionStorage.setItem(timerKey, String(startedAt));
 
     function setStatus(s) {
       status = s;
@@ -69,13 +64,12 @@
       const s = slides[i] || { id: 'slide-' + (i + 1), title: '', notes: [] };
       return {
         v: P.VERSION, type: 'state', session, seq: ++seq, cause: cause || null,
-        hostNow: Date.now(), deckTitle,
+        deckTitle,
         index: i, total: slides.length,
         slideId: s.id, title: s.title,
         nextTitle: slides[i + 1] ? slides[i + 1].title : null,
         notes: s.notes || [],
         black: !!adapter.isBlack(),
-        startedAt, slideChangedAt,
         slides: slides.map(x => ({ id: x.id, title: x.title }))
       };
     }
@@ -97,10 +91,6 @@
         case 'LAST_SLIDE': adapter.last(); break;
         case 'GOTO_SLIDE': if (m.index < slides.length) adapter.goTo(m.index); break;
         case 'TOGGLE_BLACK_SCREEN': adapter.setBlack(!adapter.isBlack()); break;
-        case 'RESET_TIMER':
-          startedAt = slideChangedAt = Date.now();
-          sessionStorage.setItem(timerKey, String(startedAt));
-          break;
         case 'REQUEST_STATE': break;
       }
     }
@@ -181,8 +171,6 @@
 
     // Любая смена слайда (клавиатура, мышь, адрес, команда) приходит сюда через адаптер
     const unsubscribe = adapter.onChange(() => {
-      const i = adapter.getIndex();
-      if (i !== lastIndex) { lastIndex = i; slideChangedAt = Date.now(); }
       if (!executing) broadcast(null);                            // команду рассылает onData
     });
 

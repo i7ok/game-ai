@@ -38,6 +38,8 @@ test('команды: допустимые проходят, лишние пол
     assert.equal(m.evil, undefined);
   }
   assert.ok(P.validateClientMessage(JSON.stringify(P.command('NEXT_SLIDE'))));
+  assert.ok(P.validateClientMessage(JSON.stringify(P.command('NEXT_STEP'))));
+  assert.ok(P.validateClientMessage(JSON.stringify(P.command('PREV_STEP'))));
   assert.ok(P.validateClientMessage(P.ping()));
 });
 

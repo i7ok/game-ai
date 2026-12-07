@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4a06a0">
 <meta name="robots" content="noindex">
 <title>Пульт · Современный игровой ИИ</title>
-<link rel="stylesheet" href="remote.css?v=2">
+<link rel="stylesheet" href="remote.css?v=4">
 </head>
 <body>
 <div class="app" id="app" data-conn="connecting">
@@ -54,8 +54,10 @@
   </nav>
 
   <nav class="main-ctrl" aria-label="Управление слайдами">
-    <button type="button" class="prev" data-cmd="PREV_SLIDE">← Назад</button>
-    <button type="button" class="next" data-cmd="NEXT_SLIDE">Далее →</button>
+    <button type="button" class="slide-btn" data-cmd="PREV_SLIDE" aria-label="Предыдущий слайд"><b>«</b><small>Пред. слайд</small></button>
+    <button type="button" class="prev" data-cmd="PREV_STEP" aria-label="Назад: предыдущий шаг"><b>←</b><small>Назад</small></button>
+    <button type="button" class="next" data-cmd="NEXT_STEP" aria-label="Далее: следующий шаг"><b>→</b><small>Далее</small></button>
+    <button type="button" class="slide-btn" data-cmd="NEXT_SLIDE" aria-label="Следующий слайд"><b>»</b><small>След. слайд</small></button>
   </nav>
 </div>
 
@@ -66,8 +68,8 @@
 
 <div class="toast" id="toast" role="alert" hidden></div>
 
-<script src="../vendor/peerjs.min.js?v=2"></script>
-<script src="../js/remote-protocol.js?v=2"></script>
-<script src="remote.js?v=2"></script>
+<script src="../vendor/peerjs.min.js?v=4"></script>
+<script src="../js/remote-protocol.js?v=4"></script>
+<script src="remote.js?v=4"></script>
 </body>
 </html>

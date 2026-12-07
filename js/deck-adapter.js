@@ -15,8 +15,10 @@
     getSteps: () => deck.steps,
     isBlack: () => deck.black,
     goTo: i => deck.go(i, 0),
-    next: () => deck.next(),
+    next: () => deck.next(),            // «Далее»/«Назад»: шаги внутри слайда
     prev: () => deck.prev(),
+    nextSlide: () => deck.nextSlide(),  // «След./Пред. слайд»: мимо шагов, слайд с начала
+    prevSlide: () => deck.prevSlide(),
     first: () => deck.first(),
     last: () => deck.last(),
     setBlack: on => deck.setBlack(on),

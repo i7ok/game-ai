@@ -87,8 +87,10 @@
 
     function execute(m) {
       switch (m.cmd) {
-        case 'NEXT_SLIDE': adapter.next(); break;
-        case 'PREV_SLIDE': adapter.prev(); break;
+        case 'NEXT_STEP': adapter.next(); break;                 // шаг (анимация) внутри слайда, затем слайд
+        case 'PREV_STEP': adapter.prev(); break;
+        case 'NEXT_SLIDE': (adapter.nextSlide || adapter.next)(); break;   // сразу слайд, мимо шагов
+        case 'PREV_SLIDE': (adapter.prevSlide || adapter.prev)(); break;
         case 'FIRST_SLIDE': adapter.first(); break;
         case 'LAST_SLIDE': adapter.last(); break;
         case 'GOTO_SLIDE': if (m.index < slides.length) adapter.goTo(m.index); break;

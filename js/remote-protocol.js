@@ -12,7 +12,7 @@
   const VERSION = 1;
   const ID_PREFIX = 'pres-remote-';
   const COMMANDS = Object.freeze([
-    'NEXT_SLIDE', 'PREV_SLIDE', 'GOTO_SLIDE', 'FIRST_SLIDE', 'LAST_SLIDE',
+    'NEXT_STEP', 'PREV_STEP', 'NEXT_SLIDE', 'PREV_SLIDE', 'GOTO_SLIDE', 'FIRST_SLIDE', 'LAST_SLIDE',
     'TOGGLE_BLACK_SCREEN', 'REQUEST_STATE'
   ]);
   const LIMITS = Object.freeze({

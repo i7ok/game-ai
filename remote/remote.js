@@ -280,14 +280,14 @@
     if (sx === null) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     sx = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) send(dx < 0 ? 'NEXT_SLIDE' : 'PREV_SLIDE');
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) send(dx < 0 ? 'NEXT_STEP' : 'PREV_STEP');
   }, { passive: true });
 
   // Клавиатура (удобно при отладке на компьютере)
   document.addEventListener('keydown', e => {
     if ($('list').open) return;
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); send('NEXT_SLIDE'); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); send('PREV_SLIDE'); }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); send(e.shiftKey ? 'NEXT_SLIDE' : 'NEXT_STEP'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); send(e.shiftKey ? 'PREV_SLIDE' : 'PREV_STEP'); }
   });
 
   // ---------- Экран не гаснет ----------

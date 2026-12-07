@@ -101,7 +101,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 
 /* ---------- Кнопки ---------- */
 
-.main-ctrl { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, .9fr); gap: 8px; }
+.main-ctrl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .main-ctrl button {
   display: flex;
   flex-direction: column;
@@ -115,9 +115,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
   letter-spacing: -.01em;
 }
 .main-ctrl button b { font-size: 30px; line-height: 1; }
-.main-ctrl button small { font-size: 16px; line-height: 1.1; text-align: center; }
+.main-ctrl button small { font-size: 14px; font-weight: 700; line-height: 1.1; text-align: center; }
 .main-ctrl .slide-btn { border: 1px solid var(--line); background: #fff; color: var(--violet); }
-.main-ctrl .slide-btn small { font-size: 12px; font-weight: 700; }
 .main-ctrl .prev { border: 2px solid var(--violet); background: #fff; color: var(--violet); }
 .main-ctrl .next { border: 0; background: var(--violet); color: #fff; box-shadow: 0 10px 24px rgba(96, 8, 196, .3); }
 button:active:not(:disabled) { transform: scale(.97); }

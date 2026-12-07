@@ -91,3 +91,15 @@ test('ID команд уникальны и допустимы', () => {
   for (let i = 0; i < 2000; i++) { const id = P.command('NEXT_SLIDE').id; assert.match(id, /^[a-z0-9]{12}$/); ids.add(id); }
   assert.equal(ids.size, 2000);
 });
+
+test('шаги внутри слайда: проверяются и по умолчанию равны нулю', () => {
+  const ok = P.validateHostMessage(sampleState({ step: 2, steps: 4 }));
+  assert.equal(ok.step, 2);
+  assert.equal(ok.steps, 4);
+  const legacy = P.validateHostMessage(sampleState());
+  assert.equal(legacy.step, 0);
+  assert.equal(legacy.steps, 0);
+  for (const bad of [{ step: 5, steps: 4 }, { step: -1, steps: 4 }, { step: 1.5, steps: 4 }, { step: 0, steps: 500 }, { step: '1', steps: 4 }]) {
+    assert.equal(P.validateHostMessage(sampleState(bad)), null, JSON.stringify(bad));
+  }
+});

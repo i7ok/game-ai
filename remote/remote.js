@@ -31,6 +31,7 @@
   let lastHeard = 0, everConnected = false;
   let st = null, lastSession = null, lastSeq = -1;
   let myLastCmd = null;
+  let shownIndex = -1;
 
   // ---------- Интерфейс ----------
   const LABELS = {
@@ -78,7 +79,8 @@
   // Превью: сама презентация в iframe в режиме ?preview (без пульта и кнопок)
   const frames = {};
   function previewUrl(i) { const u = new URL(deckUrl.href); u.search = '?preview'; u.hash = '#' + (i + 1); return u.href; }
-  function showPreview(slot, containerId, i) {
+  function showPreview(slot, containerId, i, s) {
+    s = s || 0;
     const box = $(containerId);
     if (i === null) { if (frames[slot]) frames[slot].style.visibility = 'hidden'; return; }
     let f = frames[slot];
@@ -88,21 +90,21 @@
       f.setAttribute('aria-hidden', 'true');
       f.tabIndex = -1;
       f.loading = 'eager';
-      f.addEventListener('load', () => { const want = Number(f.dataset.want); goFrame(f, want); });
-      f.dataset.want = String(i);
+      f.addEventListener('load', () => { const w = f.dataset.want.split(':').map(Number); goFrame(f, w[0], w[1]); });
+      f.dataset.want = i + ':' + s;
       f.src = previewUrl(i);
       box.appendChild(f);
       frames[slot] = f;
       if (slot === 'cur') $('curEmpty').remove();
     }
     f.style.visibility = 'visible';
-    f.dataset.want = String(i);
-    goFrame(f, i);
+    f.dataset.want = i + ':' + s;
+    goFrame(f, i, s);
   }
-  function goFrame(f, i) {
+  function goFrame(f, i, s) {
     try {
       const d = f.contentWindow && f.contentWindow.deck;
-      if (d && typeof d.go === 'function') d.go(i);
+      if (d && typeof d.go === 'function') d.go(i, s);
     } catch (e) { /* превью — не критично */ }
   }
 
@@ -138,9 +140,19 @@
     (st.notes.length ? st.notes : ['Нет заметок к этому слайду.']).forEach(t => {
       const p = document.createElement('p'); p.textContent = t; box.appendChild(p);   // только текст, без HTML
     });
-    box.scrollTop = 0;
-    showPreview('cur', 'curPreview', st.index);
-    showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null);
+    if (st.index !== shownIndex) box.scrollTop = 0;       // смена шага не сбрасывает прокрутку заметок
+    shownIndex = st.index;
+    const dots = $('curSteps');
+    dots.textContent = '';
+    for (let k = 1; k <= st.steps; k++) { const d = document.createElement('i'); if (k <= st.step) d.className = 'on'; dots.appendChild(d); }
+    dots.setAttribute('aria-label', st.steps ? 'Шаг ' + st.step + ' из ' + st.steps : '');
+    showPreview('cur', 'curPreview', st.index, st.step);
+    if (st.step < st.steps) {                                    // «Далее» откроет следующий шаг этого слайда
+      $('nextTitle').textContent = 'Шаг ' + (st.step + 1) + ' из ' + st.steps + ' · ' + st.title;
+      showPreview('next', 'nextPreview', st.index, st.step + 1);
+    } else {
+      showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null, 0);
+    }
     if ($('list').open) renderList();
   }
 
@@ -227,7 +239,7 @@
     if (m.type === 'error') { console.warn('Presentation rejected message:', m.code); return; }
     // state: принимаем только более новое состояние той же сессии или любое новой сессии
     if (m.session === lastSession && m.seq <= lastSeq) return;
-    const changedSlide = !st || st.index !== m.index || st.black !== m.black;
+    const changedSlide = !st || st.index !== m.index || st.step !== m.step || st.black !== m.black;
     lastSession = m.session; lastSeq = m.seq;
     st = m;
     setConn('connected');

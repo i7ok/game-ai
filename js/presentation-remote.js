@@ -70,6 +70,8 @@
         nextTitle: slides[i + 1] ? slides[i + 1].title : null,
         notes: s.notes || [],
         black: !!adapter.isBlack(),
+        step: adapter.getStep ? adapter.getStep() : 0,
+        steps: adapter.getSteps ? adapter.getSteps() : 0,
         slides: slides.map(x => ({ id: x.id, title: x.title }))
       };
     }

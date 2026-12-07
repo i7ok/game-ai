@@ -11,8 +11,10 @@
   const adapter = {
     getSlides: () => deck.slides(),
     getIndex: () => deck.index,
+    getStep: () => deck.step,      // шаг внутри слайда: «Далее» сначала открывает шаги
+    getSteps: () => deck.steps,
     isBlack: () => deck.black,
-    goTo: i => deck.go(i),
+    goTo: i => deck.go(i, 0),
     next: () => deck.next(),
     prev: () => deck.prev(),
     first: () => deck.first(),

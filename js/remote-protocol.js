@@ -19,6 +19,7 @@
     clientBytes: 1024,        // команда/ping от пульта
     hostBytes: 256 * 1024,    // состояние от презентации
     slides: 1000,
+    steps: 99,                // шагов внутри одного слайда
     notes: 60,
     noteChars: 6000,
     titleChars: 300,
@@ -125,6 +126,8 @@
     if (!isInt(m.total, 1, LIMITS.slides) || !isInt(m.index, 0, m.total - 1)) return null;
     if (!isInt(m.seq, 0, Number.MAX_SAFE_INTEGER) || typeof m.session !== 'string' || !TOKEN_RE.test(m.session)) return null;
     if (typeof m.black !== 'boolean') return null;
+    const steps = m.steps === undefined ? 0 : m.steps, step = m.step === undefined ? 0 : m.step;
+    if (!isInt(steps, 0, LIMITS.steps) || !isInt(step, 0, steps)) return null;
     if (!Array.isArray(m.notes) || !Array.isArray(m.slides) || m.slides.length !== m.total) return null;
     const slides = [];
     for (const s of m.slides) {
@@ -148,6 +151,8 @@
       nextTitle: m.nextTitle === null ? null : (str(m.nextTitle, LIMITS.titleChars) || null),
       notes,
       black: m.black,
+      step,
+      steps,
       slides
     };
   }

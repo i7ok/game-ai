@@ -81,6 +81,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 [data-black="true"] .black-badge { display: grid; }
 
 .cur-meta { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.step-dots { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 40%; }
+.step-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); transition: background .2s; }
+.step-dots i.on { background: var(--violet); }
 .cur-meta h1 { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -.01em; }
 
 .next { display: flex; align-items: center; gap: 12px; padding: 8px; }

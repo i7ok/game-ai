@@ -1,4 +1,7 @@
-/* Навигация презентации. Публичный API — window.deck (его использует адаптер пульта). */
+/* Навигация презентации. Публичный API — window.deck (его использует адаптер пульта).
+ * Шаги: элементы с data-step="k" появляются по «Далее» (→, пробел, пульт); когда шаги
+ * слайда закончились, «Далее» переключает слайд. data-fx — вид появления, --d — задержка.
+ * data-type — текст печатается при появлении (data-think — «думает…», data-delay — пауза). */
 (() => {
   'use strict';
 
@@ -6,6 +9,8 @@
   const params = new URLSearchParams(location.search);
   const isPreview = params.has('preview');           // режим превью внутри пульта
   if (isPreview) document.documentElement.classList.add('preview');
+  document.documentElement.classList.add('js');
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const stage = document.querySelector('.stage');
   const viewport = document.querySelector('.viewport');
@@ -21,6 +26,7 @@
   const baseTitle = document.title;
   const listeners = new Set();
   let current = -1;
+  let step = 0;
   let black = false;
   let remoteLine = '';
 
@@ -33,7 +39,9 @@
       notes = (ps.length ? Array.from(ps) : [aside]).map(p => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
     }
     const h = s.querySelector('h1, h2');
+    const steps = Array.from(s.querySelectorAll('[data-step]')).reduce((m, el) => Math.max(m, parseInt(el.dataset.step, 10) || 0), 0);
     return {
+      steps,
       id: s.id || s.dataset.id || 'slide-' + (i + 1),
       title: s.dataset.title || (h ? h.textContent.replace(/\s+/g, ' ').trim() : 'Слайд ' + (i + 1)),
       notes
@@ -41,7 +49,7 @@
   });
 
   function emit(reason) {
-    const detail = { index: current, black, reason };
+    const detail = { index: current, step, steps: info[current].steps, black, reason };
     listeners.forEach(cb => { try { cb(detail); } catch (e) { console.error(e); } });
   }
 
@@ -60,7 +68,7 @@
     if (!notesPanel || notesPanel.hidden) return;
     notesPanel.textContent = '';
     const h = document.createElement('h4');
-    h.textContent = 'Заметки · слайд ' + (current + 1);
+    h.textContent = 'Заметки · слайд ' + (current + 1) + (info[current].steps ? ' · шаг ' + step + '/' + info[current].steps : '');
     notesPanel.appendChild(h);
     const list = info[current].notes.length ? info[current].notes : ['Нет заметок.'];
     list.forEach(t => { const p = document.createElement('p'); p.textContent = t; notesPanel.appendChild(p); });
@@ -72,28 +80,95 @@
     }
   }
 
-  function go(n) {
+  // ---------- Печать текста ----------
+  const typing = new Map();
+  function stopTyping(el) { clearTimeout(typing.get(el)); typing.delete(el); el.classList.remove('typing', 'thinking'); }
+  function typeIn(el) {
+    if (el.dataset.text === undefined) el.dataset.text = el.textContent;
+    const full = el.dataset.text;
+    stopTyping(el);
+    if (isPreview || reduced) { el.textContent = full; return; }
+    el.textContent = '';
+    const think = Number(el.dataset.think || 0);
+    const speed = Number(el.dataset.speed || 26);
+    let i = 0;
+    el.classList.add('typing');
+    if (think) typing.set(el, setTimeout(() => el.classList.add('thinking'), Number(el.dataset.delay || 0)));
+    const tick = () => {
+      el.classList.remove('thinking');
+      i = Math.min(full.length, i + (full.charAt(i) === ' ' ? 2 : 1));
+      el.textContent = full.slice(0, i);
+      if (i < full.length) typing.set(el, setTimeout(tick, speed + Math.random() * speed * .6));
+      else { el.classList.remove('typing'); typing.delete(el); }
+    };
+    typing.set(el, setTimeout(tick, Number(el.dataset.delay || 0) + think + 200));
+  }
+  function resetTyping(root) {
+    root.querySelectorAll('[data-type]').forEach(el => { stopTyping(el); if (el.dataset.text !== undefined) el.textContent = el.dataset.text; });
+  }
+  const typeTargets = el => el.matches('[data-type]') ? [el, ...el.querySelectorAll('[data-type]')] : Array.from(el.querySelectorAll('[data-type]'));
+
+  // ---------- Шаги ----------
+  function applySteps(slide, s, fresh) {
+    slide.style.setProperty('--now', s);
+    slide.dataset.now = String(s);
+    slide.querySelectorAll('[data-step]').forEach(el => {
+      const k = parseInt(el.dataset.step, 10) || 0;
+      const on = k <= s, was = el.classList.contains('on');
+      el.classList.toggle('on', on);
+      el.classList.toggle('now', k === s);
+      if (on && (!was || fresh)) typeTargets(el).forEach(t => { if (!t.parentElement.closest('[data-step]:not(.on)')) typeIn(t); });
+    });
+    if (fresh) slide.querySelectorAll('[data-type]').forEach(t => { if (!t.closest('[data-step]')) typeIn(t); });
+  }
+
+  const leaving = new Map();
+  function go(n, s) {
     n = Math.min(Math.max(Number(n) || 0, 0), slides.length - 1);
-    if (n === current) return false;
+    s = Math.min(Math.max(Number(s) || 0, 0), info[n].steps);
+    if (n === current) {
+      if (s === step) return false;
+      step = s;
+      applySteps(slides[current], step, false);
+      afterChange('step');
+      return true;
+    }
+    const back = n < current;
     if (current >= 0) {
-      slides[current].classList.remove('active');
-      slides[current].setAttribute('aria-hidden', 'true');
-      slides[current].querySelectorAll('video').forEach(v => v.pause());
+      const old = slides[current];
+      old.classList.remove('active');
+      old.setAttribute('aria-hidden', 'true');
+      old.querySelectorAll('video').forEach(v => v.pause());
+      resetTyping(old);
+      if (!isPreview && !reduced) {
+        old.classList.add('leaving');
+        clearTimeout(leaving.get(old));
+        leaving.set(old, setTimeout(() => old.classList.remove('leaving'), 650));
+      }
     }
     current = n;
-    const s = slides[current];
-    s.classList.add('active');
-    s.removeAttribute('aria-hidden');
+    step = s;
+    const sl = slides[current];
+    stage.classList.toggle('back', back);
+    clearTimeout(leaving.get(sl));
+    sl.classList.remove('leaving');
+    sl.classList.add('active');
+    sl.removeAttribute('aria-hidden');
+    applySteps(sl, step, true);
     counter.textContent = (current + 1) + '/' + slides.length;
     bar.style.width = ((current + 1) / slides.length * 100) + '%';
-    if (prevBtn) prevBtn.disabled = current === 0;
-    if (nextBtn) nextBtn.disabled = current === slides.length - 1;
     const hash = '#' + (current + 1);
     if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
     document.title = info[current].title + ' · ' + baseTitle;
-    renderNotes();
-    emit('slide');
+    afterChange('slide');
     return true;
+  }
+
+  function afterChange(reason) {
+    if (prevBtn) prevBtn.disabled = current === 0 && step === 0;
+    if (nextBtn) nextBtn.disabled = current === slides.length - 1 && step === info[current].steps;
+    renderNotes();
+    emit(reason);
   }
 
   function setBlack(on) {
@@ -104,8 +179,12 @@
     emit('black');
   }
 
-  const next = () => go(current + 1);
-  const prev = () => go(current - 1);
+  // «Далее»: следующий шаг, а после последнего — следующий слайд. «Назад» — наоборот;
+  // на предыдущий слайд возвращаемся сразу в собранном виде.
+  const next = () => step < info[current].steps ? go(current, step + 1) : go(current + 1, 0);
+  const prev = () => step > 0 ? go(current, step - 1) : (current > 0 ? go(current - 1, info[current - 1].steps) : false);
+  const nextSlide = () => go(current + 1, 0);
+  const prevSlide = () => go(current - 1, 0);
 
   function toggleNotes() {
     notesPanel.hidden = !notesPanel.hidden;
@@ -121,11 +200,13 @@
   window.deck = Object.freeze({
     get count() { return slides.length; },
     get index() { return current; },
+    get step() { return step; },
+    get steps() { return info[current].steps; },
     get black() { return black; },
-    slides: () => info.map(s => ({ id: s.id, title: s.title, notes: s.notes.slice() })),
-    go, next, prev,
-    first: () => go(0),
-    last: () => go(slides.length - 1),
+    slides: () => info.map(s => ({ id: s.id, title: s.title, notes: s.notes.slice(), steps: s.steps })),
+    go, next, prev, nextSlide, prevSlide,
+    first: () => go(0, 0),
+    last: () => go(slides.length - 1, 0),
     setBlack,
     toggleBlack: () => setBlack(!black),
     onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
@@ -144,11 +225,11 @@
       if (e.target.closest && e.target.closest('video, input, textarea')) return;
       switch (e.key) {
         case 'ArrowRight': case 'ArrowDown': case 'PageDown': case 'Enter':
-          e.preventDefault(); next(); break;
+          e.preventDefault(); e.shiftKey ? nextSlide() : next(); break;
         case ' ':
           e.preventDefault(); e.shiftKey ? prev() : next(); break;
         case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace':
-          e.preventDefault(); prev(); break;
+          e.preventDefault(); e.shiftKey ? prevSlide() : prev(); break;
         case 'Home': e.preventDefault(); go(0); break;
         case 'End': e.preventDefault(); go(slides.length - 1); break;
         case 'f': case 'F': case 'а': case 'А': toggleFullscreen(); break;
@@ -214,8 +295,19 @@
   });
 
   window.addEventListener('resize', fit);
-  window.addEventListener('hashchange', () => go(indexFromHash()));
+  window.addEventListener('hashchange', () => { const n = indexFromHash(); if (n !== current) go(n, 0); });
   slides.forEach(s => s.setAttribute('aria-hidden', 'true'));
+
+  // Порядок появления элементов при входе на слайд
+  const ENTRY = '.role, h2, .lead, .cover .eyebrow, .cover h1, .cover .sub, .cover .meta, .collage figure, .shot, .diagram, .arch, .statement, .biblio > div, .credits, .src';
+  slides.forEach(sl => {
+    let i = 0;
+    sl.querySelectorAll(ENTRY).forEach(el => {
+      if (el.closest('[data-step]') || el.parentElement.closest('[data-in]')) return;
+      el.setAttribute('data-in', '');
+      el.style.setProperty('--i', i++);
+    });
+  });
   fit();
-  go(indexFromHash());
+  go(indexFromHash(), 0);
 })();

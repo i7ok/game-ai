@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4a06a0">
 <meta name="robots" content="noindex">
 <title>Пульт · Современный игровой ИИ</title>
-<link rel="stylesheet" href="remote.css">
+<link rel="stylesheet" href="remote.css?v=2">
 </head>
 <body>
 <div class="app" id="app" data-conn="connecting">
@@ -31,6 +31,7 @@
       </div>
       <div class="cur-meta">
         <h1 id="curTitle">Ожидание презентации</h1>
+        <span class="step-dots" id="curSteps" aria-label=""></span>
       </div>
     </section>
 
@@ -65,8 +66,8 @@
 
 <div class="toast" id="toast" role="alert" hidden></div>
 
-<script src="../vendor/peerjs.min.js"></script>
-<script src="../js/remote-protocol.js"></script>
-<script src="remote.js"></script>
+<script src="../vendor/peerjs.min.js?v=2"></script>
+<script src="../js/remote-protocol.js?v=2"></script>
+<script src="remote.js?v=2"></script>
 </body>
 </html>

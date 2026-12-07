@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4a06a0">
 <meta name="robots" content="noindex">
 <title>Пульт · Современный игровой ИИ</title>
-<link rel="stylesheet" href="remote.css?v=4">
+<link rel="stylesheet" href="remote.css?v=5">
 </head>
 <body>
 <div class="app" id="app" data-conn="connecting">
@@ -46,13 +46,6 @@
     </section>
   </main>
 
-  <nav class="tools" aria-label="Дополнительно">
-    <button type="button" data-cmd="FIRST_SLIDE" title="К первому слайду" aria-label="К первому слайду">⇤</button>
-    <button type="button" id="openList" title="Все слайды" aria-label="Список слайдов">☰</button>
-    <button type="button" data-cmd="TOGGLE_BLACK_SCREEN" id="blackBtn" title="Чёрный экран" aria-label="Чёрный экран" aria-pressed="false">◼</button>
-    <button type="button" data-cmd="LAST_SLIDE" title="К последнему слайду" aria-label="К последнему слайду">⇥</button>
-  </nav>
-
   <nav class="main-ctrl" aria-label="Управление слайдами">
     <button type="button" class="slide-btn" data-cmd="PREV_SLIDE" aria-label="Предыдущий слайд"><b>«</b><small>Пред. слайд</small></button>
     <button type="button" class="prev" data-cmd="PREV_STEP" aria-label="Назад: предыдущий шаг"><b>←</b><small>Назад</small></button>
@@ -61,15 +54,10 @@
   </nav>
 </div>
 
-<dialog class="list" id="list" aria-label="Все слайды">
-  <div class="list-head"><b>Все слайды</b><button type="button" id="closeList" aria-label="Закрыть">✕</button></div>
-  <ol id="slideList"></ol>
-</dialog>
-
 <div class="toast" id="toast" role="alert" hidden></div>
 
-<script src="../vendor/peerjs.min.js?v=4"></script>
-<script src="../js/remote-protocol.js?v=4"></script>
-<script src="remote.js?v=4"></script>
+<script src="../vendor/peerjs.min.js?v=5"></script>
+<script src="../js/remote-protocol.js?v=5"></script>
+<script src="remote.js?v=5"></script>
 </body>
 </html>

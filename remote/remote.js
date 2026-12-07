@@ -48,7 +48,7 @@
     app.dataset.conn = s;
     $('connText').textContent = LABELS[s] || s;
     const enabled = s === 'connected' && !!st;
-    document.querySelectorAll('[data-cmd], #openList').forEach(b => { b.disabled = !enabled; });
+    document.querySelectorAll('[data-cmd]').forEach(b => { b.disabled = !enabled; });
     if (!st) renderHint();
   }
 
@@ -108,23 +108,6 @@
     } catch (e) { /* превью — не критично */ }
   }
 
-  function renderList() {
-    const ol = $('slideList');
-    ol.textContent = '';
-    if (!st) return;
-    st.slides.forEach((s, i) => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      const n = document.createElement('span'); n.textContent = i + 1;
-      const t = document.createElement('b'); t.textContent = s.title; t.style.fontWeight = '600';
-      b.append(n, t);
-      if (i === st.index) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', () => { if (send('GOTO_SLIDE', { index: i })) $('list').close(); });
-      li.appendChild(b); ol.appendChild(li);
-    });
-  }
-
   function render() {
     if (!st) return;
     document.title = 'Пульт · ' + (st.deckTitle || 'презентация');
@@ -134,7 +117,6 @@
     $('curTitle').textContent = st.title;
     $('nextTitle').textContent = st.nextTitle || 'Конец презентации';
     app.dataset.black = String(st.black);
-    $('blackBtn').setAttribute('aria-pressed', String(st.black));
     const box = $('notes');
     box.textContent = '';
     (st.notes.length ? st.notes : ['Нет заметок к этому слайду.']).forEach(t => {
@@ -153,7 +135,6 @@
     } else {
       showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null, 0);
     }
-    if ($('list').open) renderList();
   }
 
   // ---------- Сеть ----------
@@ -268,9 +249,6 @@
 
   // ---------- Управление ----------
   document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => send(b.dataset.cmd)));
-  $('openList').addEventListener('click', () => { renderList(); $('list').showModal(); const cur = $('slideList').querySelector('[aria-current]'); if (cur) cur.scrollIntoView({ block: 'center' }); });
-  $('closeList').addEventListener('click', () => $('list').close());
-  $('list').addEventListener('click', e => { if (e.target === $('list')) $('list').close(); });
 
   // Свайп по области слайда/заметок: влево — далее, вправо — назад
   let sx = null, sy = null;
@@ -285,7 +263,6 @@
 
   // Клавиатура (удобно при отладке на компьютере)
   document.addEventListener('keydown', e => {
-    if ($('list').open) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); send(e.shiftKey ? 'NEXT_SLIDE' : 'NEXT_STEP'); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); send(e.shiftKey ? 'PREV_SLIDE' : 'PREV_STEP'); }
   });

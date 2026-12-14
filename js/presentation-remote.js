@@ -6,6 +6,9 @@
  *   adapter = { getSlides(), getIndex(), isBlack(), goTo(i), next(), prev(), first(), last(),
  *               setBlack(bool), onChange(cb) }
  *
+ * Запасной канал — публичные MQTT-брокеры (js/relay.js): если WebRTC не соединяет устройства
+ * (разные сети, изоляция Wi-Fi, нет TURN), пульт шлёт те же команды через брокер.
+ *
  * Презентация — единственный источник истины: пульт присылает команды, Host исполняет их через
  * адаптер и рассылает состояние всем пультам. Любая ошибка сети остаётся внутри модуля.
  */
@@ -30,11 +33,12 @@
     const noop = { stop() {}, status: 'unavailable', hostId: null };
 
     if (!P || !adapter) return noop;
-    if (typeof window.Peer !== 'function') { onStatus('unavailable', 'Пульт недоступен: PeerJS не загрузился'); return noop; }
+    const R = window.RemoteRelay;
+    if (typeof window.Peer !== 'function' && !R) { onStatus('unavailable', 'Пульт недоступен: скрипты связи не загрузились'); return noop; }
 
     const hostId = P.hostIdFor(opts.presentationUrl || location.href);
     const session = P.makeId(10);
-    const conns = new Map();                 // DataConnection → { lastSeen }
+    const conns = new Map();                 // DataConnection или канал через брокер → { lastSeen }
     const seen = new Set(), seenOrder = [];  // защита от повторного исполнения команды
     let peer = null, attempt = 0, retryTimer = 0, stopped = false;
     let seq = 0, executing = false, status = 'starting';
@@ -46,12 +50,12 @@
       const text = {
         starting: 'Пульт: подключение к серверу сигнализации…',
         ready: n ? 'Пульт: подключено устройств — ' + n : 'Пульт: ожидает телефон (откройте remote/)',
+        offline: n ? 'Пульт: подключено устройств — ' + n + ' (через брокер)' : 'Пульт: нет связи с сервером PeerJS, работает запасной канал',
         standby: 'Пульт: управляет другой открытой копией этой презентации',
-        offline: 'Пульт: нет связи с сервером, повторная попытка…',
         unsupported: 'Пульт: браузер не поддерживает WebRTC',
         stopped: 'Пульт выключен'
       }[s] || '';
-      onStatus(s === 'ready' && n ? 'connected' : s, text, n);
+      onStatus(n && (s === 'ready' || s === 'offline') ? 'connected' : s, text, n);
     }
 
     function remember(id) {
@@ -79,6 +83,47 @@
     function send(conn, msg) {
       try { if (conn.open) conn.send(msg); } catch (e) { /* соединение закрывается */ }
     }
+
+    // ---------- Запасной канал через MQTT-брокеры ----------
+    const relayTopics = R ? R.topics(hostId) : null;
+    const relays = [];                       // по одному подключению к каждому брокеру: пульт выбирает доступный
+    const relayClients = new Map();          // id пульта → виртуальное соединение
+    const RELAY_ID = /^[a-z0-9]{6,32}$/;
+    function relayPublish(text) { relays.forEach(r => { if (r.link && r.link.open) r.link.publish(relayTopics.down, text); }); }
+    function relayConn(id) {
+      let c = relayClients.get(id);
+      if (c) return c;
+      if (conns.size >= MAX_CLIENTS) return null;
+      c = { relay: true, open: true, send: msg => relayPublish(JSON.stringify(Object.assign({ to: id }, msg))), close() { this.open = false; relayClients.delete(id); } };
+      relayClients.set(id, c);
+      conns.set(c, { lastSeen: Date.now() });
+      setStatus(status);
+      return c;
+    }
+    function onRelay(topic, text) {
+      if (stopped || status === 'standby' || text.length > P.LIMITS.clientBytes + 100) return;   // копия в режиме ожидания молчит
+      let o; try { o = JSON.parse(text); } catch (e) { return; }
+      if (!o || typeof o.from !== 'string' || !RELAY_ID.test(o.from)) return;
+      const c = relayConn(o.from);
+      if (!c) return;
+      delete o.from;
+      onData(c, o);
+    }
+    function startRelay(url) {
+      const r = { url, link: null, attempt: 0, timer: 0 };
+      const open = () => {
+        if (stopped) return;
+        r.link = R.connect(url, {
+          onOpen: () => { r.attempt = 0; },
+          onMessage: onRelay,
+          onClose: () => { if (stopped) return; clearTimeout(r.timer); r.timer = setTimeout(open, Math.min(30000, 2000 * Math.pow(2, r.attempt++))); }
+        });
+        r.link.subscribe(relayTopics.up);
+      };
+      open();
+      relays.push(r);
+    }
+    function stopRelays() { relays.forEach(r => { clearTimeout(r.timer); if (r.link) r.link.close(); }); relays.length = 0; }
     function broadcast(cause) {
       if (!conns.size) return;
       const msg = state(cause);
@@ -137,11 +182,11 @@
       if (!peer) return;
       try { peer.destroy(); } catch (e) { /* ignore */ }
       peer = null;
-      conns.clear();
+      conns.forEach((_, c) => { if (!c.relay) conns.delete(c); });   // пульты через брокер не трогаем
     }
 
     function createPeer() {
-      if (stopped) return;
+      if (stopped || typeof window.Peer !== 'function') { if (!stopped) setStatus('offline'); return; }
       destroyPeer();
       setStatus(status === 'standby' ? 'standby' : 'starting');
       let p;
@@ -181,17 +226,18 @@
     const sweep = setInterval(() => {
       const now = Date.now();
       conns.forEach((e, c) => { if (now - e.lastSeen > HEARTBEAT_TIMEOUT) { conns.delete(c); try { c.close(); } catch (x) { /* */ } } });
-      if (status === 'ready') setStatus('ready');
+      if (status === 'ready' || status === 'offline') setStatus(status);
     }, SWEEP_EVERY);
 
     const onOnline = () => { if (!peer || peer.disconnected) { attempt = 0; scheduleRetry(createPeer, 0); } };
-    const onLeave = () => destroyPeer();                          // освободить ID сразу при закрытии/перезагрузке
-    const onShow = e => { if (e.persisted) { attempt = 0; createPeer(); } };   // возврат из bfcache
+    const onLeave = () => { destroyPeer(); stopRelays(); };       // освободить ID сразу при закрытии/перезагрузке
+    const onShow = e => { if (e.persisted) { attempt = 0; createPeer(); if (R && !relays.length) R.BROKERS.forEach(startRelay); } };   // возврат из bfcache
     window.addEventListener('online', onOnline);
     window.addEventListener('pagehide', onLeave);
     window.addEventListener('pageshow', onShow);
 
     createPeer();
+    if (R) { try { R.BROKERS.forEach(startRelay); } catch (e) { console.warn('Relay disabled:', e); } }
 
     return {
       hostId,
@@ -203,7 +249,7 @@
         window.removeEventListener('online', onOnline);
         window.removeEventListener('pagehide', onLeave);
         window.removeEventListener('pageshow', onShow);
-        destroyPeer(); setStatus('stopped');
+        destroyPeer(); stopRelays(); conns.clear(); setStatus('stopped');
       }
     };
   }

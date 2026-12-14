@@ -2,11 +2,14 @@
  * Client пульта. Адрес презентации — родительская папка этой страницы (remote/ → ../),
  * поэтому ID хоста вычисляется так же, как в самой презентации, без QR, PIN и ручного ввода.
  * Презентация по умолчанию — ../presentation.html; другой файл: remote/?deck=presentation-2.html
+ * Основной канал — WebRTC (PeerJS). Если он не соединился (разные сети, изоляция Wi-Fi, нет TURN),
+ * команды и состояние идут через публичный MQTT-брокер (js/relay.js). Без серверов, ключей и регистрации.
  */
 (function () {
   'use strict';
 
   const P = window.RemoteProtocol;
+  const R = window.RemoteRelay;
   const $ = id => document.getElementById(id);
   const app = $('app');
 
@@ -14,6 +17,7 @@
   const DEAD_AFTER = 12000;          // нет сообщений от презентации — соединение зависло
   const OPEN_TIMEOUT = 8000;         // DataChannel не открылся (PeerJS не всегда сообщает peer-unavailable)
   const RETRY = { base: 1000, factor: 1.7, max: 8000 };
+  const RELAY_AFTER = 4000;          // WebRTC не открылся за это время — включаем запасной канал
 
   // ---------- Адрес презентации и ID хоста ----------
   const deckParam = new URLSearchParams(location.search).get('deck');
@@ -27,7 +31,7 @@
   const hostId = P ? P.hostIdFor(deckUrl.href) : null;
 
   // ---------- Состояние ----------
-  let peer = null, conn = null, connState = 'connecting';
+  let peer = null, conn = null, connState = 'connecting', p2pState = 'connecting';
   let attempt = 0, retryTimer = 0, openTimer = 0, pingTimer = 0;
   let lastHeard = 0, everConnected = false;
   let st = null, lastSession = null, lastSeq = -1;
@@ -45,7 +49,11 @@
   };
 
   function setConn(s) {
+    p2pState = s;
+    if (s !== 'connected' && relayHealthy()) s = 'connected';     // запасной канал работает — связь есть
     connState = s;
+    app.dataset.via = s === 'connected' && !(conn && conn.open) ? 'relay' : 'p2p';
+    $('conn').title = app.dataset.via === 'relay' ? 'Связь через запасной канал (MQTT-брокер)' : 'Прямая связь WebRTC';
     app.dataset.conn = s;
     $('connText').textContent = LABELS[s] || s;
     const enabled = s === 'connected' && !!st;
@@ -159,6 +167,7 @@
 
   function connectionDropped() {
     closeConn();
+    activateRelay();
     if (!navigator.onLine) { setConn('lost'); return; }          // ждём события online
     setConn(everConnected ? 'lost' : 'waiting');
     schedule(() => { setConn(everConnected ? 'reconnecting' : 'waiting'); connectToHost(); });
@@ -195,10 +204,12 @@
     const c = peer.connect(hostId, { reliable: true, serialization: 'json' });
     conn = c;
     openTimer = setTimeout(() => { if (conn === c && !c.open) connectionDropped(); }, OPEN_TIMEOUT);
+    setTimeout(() => { if (conn === c && !c.open) activateRelay(); }, RELAY_AFTER);   // прямой канал не открылся — брокер
     c.on('open', () => {
       if (conn !== c) return;
       clearTimeout(openTimer);
       attempt = 0; everConnected = true; lastHeard = Date.now();
+      relayActive = false;                                          // прямой канал есть — брокер не нужен
       setConn('connected');
       rawSend(P.command('REQUEST_STATE'));                          // полное состояние сразу
       rawSend(P.ping());
@@ -213,10 +224,10 @@
     c.on('error', () => { if (conn === c) connectionDropped(); });
   }
 
-  function onMessage(raw) {
+  function onMessage(raw, viaRelay) {
     const m = P.validateHostMessage(raw);
     if (!m) return;                                                 // некорректные данные игнорируются
-    lastHeard = Date.now();
+    if (viaRelay) { relayHeard = Date.now(); everConnected = true; } else lastHeard = Date.now();
     if (m.type === 'pong') return;                                  // ответ на heartbeat
     if (m.type === 'error') { console.warn('Presentation rejected message:', m.code); return; }
     // state: принимаем только более новое состояние той же сессии или любое новой сессии
@@ -224,19 +235,65 @@
     const changedSlide = !st || st.index !== m.index || st.step !== m.step || st.black !== m.black;
     lastSession = m.session; lastSeq = m.seq;
     st = m;
-    setConn('connected');
+    setConn(conn && conn.open ? 'connected' : p2pState);
     render();
     if (m.cause && m.cause === myLastCmd && changedSlide && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(15); } catch (e) { /* */ } }
   }
 
   function rawSend(msg) {
     try { if (conn && conn.open) { conn.send(msg); return true; } } catch (e) { /* */ }
-    return false;
+    return relayActive ? relaySend(msg) : false;
+  }
+
+  // ---------- Запасной канал: MQTT-брокер ----------
+  const myId = P ? P.makeId(12) : 'x';
+  const topics = R && hostId ? R.topics(hostId) : null;
+  let relay = null, relayIndex = 0, relayActive = false, relayHeard = 0, relayTimer = 0;
+  function relayHealthy() { return relayActive && !!relay && relay.open && Date.now() - relayHeard < DEAD_AFTER; }
+  function relaySend(msg) { return !!relay && relay.open && relay.publish(topics.up, JSON.stringify(Object.assign({ from: myId }, msg))); }
+  function relayHello() { if (relayActive) { relaySend(P.command('REQUEST_STATE')); relaySend(P.ping()); } }
+  function openRelay() {
+    if (!topics) return;
+    clearTimeout(relayTimer);
+    const url = R.BROKERS[relayIndex % R.BROKERS.length];
+    const link = R.connect(url, {
+      onOpen: () => { if (link === relay) relayHello(); },
+      onMessage: (t, text) => {
+        if (link !== relay || text.length > P.LIMITS.hostBytes) return;
+        let o; try { o = JSON.parse(text); } catch (e) { return; }
+        if (o && o.to !== undefined && o.to !== myId) return;      // ответ другому пульту
+        onMessage(o, true);
+      },
+      onClose: () => {
+        if (link !== relay) return;
+        relay = null; relayIndex++;                                 // следующий брокер из списка
+        relayTimer = setTimeout(openRelay, 1500);
+        setConn(p2pState);
+      }
+    });
+    relay = link;
+    link.subscribe(topics.down);
+    setTimeout(() => { if (link === relay && !link.open) link.close(); }, 6000);   // брокер не ответил — следующий
+  }
+  function activateRelay() {
+    if (!topics || relayActive) return;
+    relayActive = true;
+    relayHello();
+  }
+  if (topics) {
+    openRelay();
+    setTimeout(() => { if (!(conn && conn.open)) activateRelay(); }, RELAY_AFTER);
+    setInterval(() => {                                             // heartbeat запасного канала
+      if (!relayActive || (conn && conn.open)) return;
+      if (relay && relay.open) relaySend(P.ping());
+      if (connState === 'connected' && !relayHealthy() && !(conn && conn.open)) setConn(p2pState);
+    }, PING_EVERY);
   }
 
   // Команды не копятся: без соединения просто не отправляются
   function send(cmd, extra) {
-    if (connState !== 'connected' || !conn || !conn.open || !st) { toast('Нет связи с презентацией'); return false; }
+    const viaP2p = conn && conn.open, viaRelay = relayHealthy();
+    if (connState !== 'connected' || !(viaP2p || viaRelay) || !st) { toast('Нет связи с презентацией'); return false; }
     const msg = P.command(cmd, extra);
     myLastCmd = msg.id;
     return rawSend(msg);
@@ -288,11 +345,12 @@
   window.addEventListener('pageshow', e => { if (e.persisted) { attempt = 0; start(); } });
 
   // ---------- Запуск ----------
-  if (!P || typeof window.Peer !== 'function') { setConn('error'); toast('Не удалось загрузить модуль пульта'); return; }
+  if (!P || (typeof window.Peer !== 'function' && !R)) { setConn('error'); toast('Не удалось загрузить модуль пульта'); return; }
   setConn('connecting');
   keepAwake();
-  start();
+  const onlyRelay = new URLSearchParams(location.search).get('via') === 'relay';   // проверка запасного канала
+  if (typeof window.Peer === 'function' && !onlyRelay) start(); else activateRelay();   // без PeerJS — только брокер
 
   // Для отладки и тестов
-  window.remoteClient = { get state() { return st; }, get conn() { return connState; }, hostId, deckUrl: deckUrl.href };
+  window.remoteClient = { get state() { return st; }, get conn() { return connState; }, get via() { return app.dataset.via; }, get relay() { return relay && relay.url; }, hostId, deckUrl: deckUrl.href };
 })();

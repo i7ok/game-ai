@@ -112,3 +112,14 @@ test('шаги внутри слайда: проверяются и по умо�
     assert.equal(P.validateHostMessage(sampleState(bad)), null, JSON.stringify(bad));
   }
 });
+
+test('запасной канал: темы привязаны к ID презентации, брокеры только по wss', () => {
+  const R = require('../js/relay.js');
+  const id = P.hostIdFor('https://i7ok.github.io/game-ai/presentation.html');
+  const t = R.topics(id);
+  assert.equal(t.up, 'pres-remote/v1/' + id + '/up');
+  assert.equal(t.down, 'pres-remote/v1/' + id + '/down');
+  assert.notEqual(R.topics(P.hostIdFor('https://i7ok.github.io/play2learn/')).up, t.up);
+  assert.ok(R.BROKERS.length >= 2);
+  for (const b of R.BROKERS) assert.match(b, /^wss:\/\//);
+});

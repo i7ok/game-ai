@@ -323,6 +323,14 @@
     else img.addEventListener('error', mark);
   });
 
+  // Видео на слайде играет по кругу: если браузер его остановил (вкладка была скрыта), запускаем снова
+  const resumeVideo = () => {
+    if (isPreview || current < 0 || document.visibilityState !== 'visible') return;
+    slides[current].querySelectorAll('video[data-autoplay]').forEach(v => { if (v.paused) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); } });
+  };
+  document.addEventListener('visibilitychange', resumeVideo);
+  document.querySelectorAll('video[data-autoplay]').forEach(v => v.addEventListener('pause', () => setTimeout(() => { if (v.closest('.slide.active')) resumeVideo(); }, 300)));
+
   window.addEventListener('resize', fit);
   window.addEventListener('hashchange', () => { const n = indexFromHash(); if (n !== current) go(n, 0); });
   slides.forEach(s => s.setAttribute('aria-hidden', 'true'));

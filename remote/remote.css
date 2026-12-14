@@ -66,35 +66,21 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
 /* ---------- Контент ---------- */
 .content {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: var(--gap);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   padding: var(--gap) 0;
   touch-action: pan-y;           /* вертикальная прокрутка заметок, горизонталь — свайп слайдов */
 }
 .card { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 
-.preview { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 13px 13px 0 0; background: #ece6f5; }
-.preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.preview-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; text-align: center; color: var(--dim); font-size: 14px; }
-.black-badge { position: absolute; z-index: 2; inset: 0; display: none; place-items: center; background: rgba(0, 0, 0, .86); color: #fff; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px; }
-[data-black="true"] .black-badge { display: grid; }
-
-.cur-meta { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .step-dots { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 40%; }
 .step-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); transition: background .2s; }
 .step-dots i.on { background: var(--violet); }
-.cur-meta h1 { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -.01em; }
 
-.card.next { display: flex; align-items: center; gap: 12px; padding: 8px; }
-.preview.small { flex: none; width: 112px; border-radius: 8px; }
-.next-meta { min-width: 0; }
-.next-meta small { display: block; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
-.next-meta b { display: block; font-size: 15px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-
-.notes { display: flex; flex-direction: column; min-height: 96px; overflow: hidden; }
-.notes h2 { margin: 0; padding: 10px 12px 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--violet); }
-.notes-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 6px 12px 12px; font-size: 17px; line-height: 1.5; }
+.notes { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.notes-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; }
+.notes-head h1 { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -.01em; color: var(--violet); }
+.notes-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 6px 14px 14px; font-size: 20px; line-height: 1.5; }
 .notes-body p { margin: 0 0 .7em; }
 .notes-body .hint { color: var(--muted); font-size: 15px; }
 .notes-body code { font-size: 13px; word-break: break-all; color: var(--violet); }
@@ -146,10 +132,7 @@ button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
 @media (orientation: landscape) and (min-width: 560px) {
   .app { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--gap); }
   .top { grid-column: 1 / -1; }
-  .content { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .current { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
-  .card.next { grid-column: 2; grid-row: 1; }
-  .notes { grid-column: 2; grid-row: 2; }
+  .content { grid-column: 1 / -1; }
   .main-ctrl { grid-column: 1 / -1; grid-row: 3; }
   .main-ctrl button { height: clamp(56px, 18dvh, 110px); }
 }
@@ -157,8 +140,6 @@ button:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
   .meta { padding: 2px 0 6px; }
   .counter { font-size: 20px; }
   .content { padding: 6px 0; }
-  .current .preview { max-height: 42dvh; aspect-ratio: auto; height: 42dvh; }
-  .content { padding-bottom: 12px; }
 }
 @media (min-width: 900px) and (orientation: portrait) {
   .app { max-width: 720px; margin: 0 auto; }

@@ -85,38 +85,6 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
   }
 
-  // Превью: сама презентация в iframe в режиме ?preview (без пульта и кнопок)
-  const frames = {};
-  function previewUrl(i) { const u = new URL(deckUrl.href); u.search = '?preview'; u.hash = '#' + (i + 1); return u.href; }
-  function showPreview(slot, containerId, i, s) {
-    s = s || 0;
-    const box = $(containerId);
-    if (i === null) { if (frames[slot]) frames[slot].style.visibility = 'hidden'; return; }
-    let f = frames[slot];
-    if (!f) {
-      f = document.createElement('iframe');
-      f.title = slot === 'cur' ? 'Превью текущего слайда' : 'Превью следующего слайда';
-      f.setAttribute('aria-hidden', 'true');
-      f.tabIndex = -1;
-      f.loading = 'eager';
-      f.addEventListener('load', () => { const w = f.dataset.want.split(':').map(Number); goFrame(f, w[0], w[1]); });
-      f.dataset.want = i + ':' + s;
-      f.src = previewUrl(i);
-      box.appendChild(f);
-      frames[slot] = f;
-      if (slot === 'cur') $('curEmpty').remove();
-    }
-    f.style.visibility = 'visible';
-    f.dataset.want = i + ':' + s;
-    goFrame(f, i, s);
-  }
-  function goFrame(f, i, s) {
-    try {
-      const d = f.contentWindow && f.contentWindow.deck;
-      if (d && typeof d.go === 'function') d.go(i, s);
-    } catch (e) { /* превью — не критично */ }
-  }
-
   function render() {
     if (!st) return;
     document.title = 'Пульт · ' + (st.deckTitle || 'презентация');
@@ -124,8 +92,6 @@
     $('counter').textContent = (st.index + 1) + '/' + st.total;
     $('progress').style.width = ((st.index + 1) / st.total * 100) + '%';
     $('curTitle').textContent = st.title;
-    $('nextTitle').textContent = st.nextTitle || 'Конец презентации';
-    app.dataset.black = String(st.black);
     const box = $('notes');
     box.textContent = '';
     (st.notes.length ? st.notes : ['Нет заметок к этому слайду.']).forEach(t => {
@@ -137,13 +103,6 @@
     dots.textContent = '';
     for (let k = 1; k <= st.steps; k++) { const d = document.createElement('i'); if (k <= st.step) d.className = 'on'; dots.appendChild(d); }
     dots.setAttribute('aria-label', st.steps ? 'Шаг ' + st.step + ' из ' + st.steps : '');
-    showPreview('cur', 'curPreview', st.index, st.step);
-    if (st.step < st.steps) {                                    // «Далее» откроет следующий шаг этого слайда
-      $('nextTitle').textContent = 'Шаг ' + (st.step + 1) + ' из ' + st.steps + ' · ' + st.title;
-      showPreview('next', 'nextPreview', st.index, st.step + 1);
-    } else {
-      showPreview('next', 'nextPreview', st.index + 1 < st.total ? st.index + 1 : null, 0);
-    }
   }
 
   // ---------- Сеть ----------

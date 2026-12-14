@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4a06a0">
 <meta name="robots" content="noindex">
 <title>Пульт · Современный игровой ИИ</title>
-<link rel="stylesheet" href="remote.css?v=10">
+<link rel="stylesheet" href="remote.css?v=11">
 </head>
 <body>
 <div class="app" id="app" data-conn="connecting">
@@ -24,24 +24,11 @@
   </header>
 
   <main class="content" id="swipeArea">
-    <section class="card current" aria-label="Текущий слайд">
-      <div class="preview" id="curPreview">
-        <div class="preview-empty" id="curEmpty">Превью появится после подключения</div>
-        <div class="black-badge">Чёрный экран</div>
-      </div>
-      <div class="cur-meta">
-        <h1 id="curTitle">Ожидание презентации</h1>
+    <section class="card notes" aria-label="Заметки докладчика">
+      <div class="notes-head">
+        <h1 id="curTitle">Заметки</h1>
         <span class="step-dots" id="curSteps" aria-label=""></span>
       </div>
-    </section>
-
-    <section class="card next" aria-label="Следующий слайд">
-      <div class="preview small" id="nextPreview"></div>
-      <div class="next-meta"><small>Далее</small><b id="nextTitle">—</b></div>
-    </section>
-
-    <section class="card notes" aria-label="Заметки докладчика">
-      <h2>Заметки</h2>
       <div class="notes-body" id="notes"></div>
     </section>
   </main>
@@ -56,9 +43,9 @@
 
 <div class="toast" id="toast" role="alert" hidden></div>
 
-<script src="../vendor/peerjs.min.js?v=10"></script>
-<script src="../js/remote-protocol.js?v=10"></script>
-<script src="../js/relay.js?v=10"></script>
-<script src="remote.js?v=10"></script>
+<script src="../vendor/peerjs.min.js?v=11"></script>
+<script src="../js/remote-protocol.js?v=11"></script>
+<script src="../js/relay.js?v=11"></script>
+<script src="remote.js?v=11"></script>
 </body>
 </html>

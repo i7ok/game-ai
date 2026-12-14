@@ -5,6 +5,13 @@ const P = require('../js/remote-protocol.js');
 
 const validId = /^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/;   // правило PeerJS util.validateId
 
+test('host ID: пульт находит presentation.html рядом со стартовой страницей', () => {
+  const deck = 'https://i7ok.github.io/game-ai/presentation.html?v=1#5';
+  const fromRemote = new URL('presentation.html', new URL('../', 'https://i7ok.github.io/game-ai/remote/')).href;
+  assert.equal(P.hostIdFor(deck), P.hostIdFor(fromRemote));
+  assert.notEqual(P.hostIdFor(deck), P.hostIdFor('https://i7ok.github.io/game-ai/'));   // стартовая страница — не презентация
+});
+
 test('host ID: одинаков для презентации и для пульта (remote/ → ../)', () => {
   const deck = 'https://i7ok.github.io/play2learn/game-ai/#5';
   const fromRemote = new URL('../', 'https://i7ok.github.io/play2learn/game-ai/remote/').href;

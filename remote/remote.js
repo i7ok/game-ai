@@ -1,7 +1,7 @@
 /*
  * Client пульта. Адрес презентации — родительская папка этой страницы (remote/ → ../),
  * поэтому ID хоста вычисляется так же, как в самой презентации, без QR, PIN и ручного ввода.
- * Вариант для презентации с другим именем файла: remote/?deck=presentation-2.html
+ * Презентация по умолчанию — ../presentation.html; другой файл: remote/?deck=presentation-2.html
  */
 (function () {
   'use strict';
@@ -17,9 +17,10 @@
 
   // ---------- Адрес презентации и ID хоста ----------
   const deckParam = new URLSearchParams(location.search).get('deck');
-  let deckUrl = new URL('../', location.href);
+  const deckDir = new URL('../', location.href);
+  let deckUrl = new URL('presentation.html', deckDir);                 // стартовая страница index.html — только выбор
   if (deckParam) {
-    const candidate = new URL(deckParam, deckUrl);
+    const candidate = new URL(deckParam, deckDir);
     if (candidate.origin === location.origin) deckUrl = candidate;     // только тот же сайт
   }
   deckUrl.search = ''; deckUrl.hash = '';

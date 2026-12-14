@@ -2,7 +2,8 @@
 
 Илья Савенок, Школа разработки видеоигр ИТМО. Материалы актуальны на 7 декабря 2026 года.
 
-- Презентация: `https://i7ok.github.io/game-ai/`
+- Стартовая страница: `https://i7ok.github.io/game-ai/` — выбор между презентацией и пультом (на телефоне первым предлагается пульт)
+- Презентация: `https://i7ok.github.io/game-ai/presentation.html` (старые ссылки `…/game-ai/#5` переадресуются на нужный слайд)
 - Пульт для телефона: `https://i7ok.github.io/game-ai/remote/` — подробности в [docs/remote.md](docs/remote.md)
 - Исходное ТЗ: [game-ai-presentation.md](game-ai-presentation.md)
 

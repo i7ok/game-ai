@@ -178,6 +178,10 @@
     sl.classList.add('active');
     sl.removeAttribute('aria-hidden');
     applySteps(sl, step, true);
+    if (!isPreview) sl.querySelectorAll('video[data-autoplay]').forEach(v => {   // видео без звука стартует само
+      v.muted = true;
+      try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* остаётся постер */ }
+    });
     counter.textContent = (current + 1) + '/' + slides.length;
     bar.style.width = ((current + 1) / slides.length * 100) + '%';
     const hash = '#' + (current + 1);
@@ -324,7 +328,7 @@
   slides.forEach(s => s.setAttribute('aria-hidden', 'true'));
 
   // Порядок появления элементов при входе на слайд
-  const ENTRY = '.role, h2, .lead, .cover .eyebrow, .cover h1, .cover .sub, .cover .meta, .collage figure, .shot, .diagram, .arch, .statement, .biblio > div, .credits, .src';
+  const ENTRY = '.role, h2, .lead, .cover .eyebrow, .cover h1, .cover .sub, .cover .meta, .thanks .role-strip, .collage figure, .shot, .diagram, .arch, .statement, .biblio > div, .credits, .src';
   slides.forEach(sl => {
     let i = 0;
     sl.querySelectorAll(ENTRY).forEach(el => {

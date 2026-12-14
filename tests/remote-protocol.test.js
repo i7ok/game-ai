@@ -130,8 +130,8 @@ test('заметки по шагам: на каждый шаг ровно одн
   const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'game-ai-step-notes.json'), 'utf8'));
   const unescape = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const sections = html.split('<section').slice(1);
-  const expectedSteps = [1, 3, 6, 4, 4, 4, 3, 4, 5, 4, 2, 4, 4, 3, 0];
-  assert.equal(sections.length, 15);
+  const expectedSteps = [1, 2, 6, 4, 4, 4, 3, 4, 5, 4, 2, 4, 4, 3, 0, 0];
+  assert.equal(sections.length, 16);
   let total = 0;
   sections.forEach((sec, i) => {
     const steps = Math.max(0, ...[...sec.matchAll(/data-step="(\d+)"/g)].map(m => +m[1]));

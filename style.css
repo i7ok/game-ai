@@ -513,6 +513,16 @@ figure { margin: 0; }
 .ask.on { animation: ask-glow 2.6s ease-in-out 1s infinite; }
 @keyframes ask-glow { 50% { box-shadow: 0 0 0 10px rgba(255, 255, 255, .18); } }
 
+/* 15. Спасибо за внимание */
+.cover.thanks { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; height: 790px; }
+.thanks h1 { font-size: 150px; margin-bottom: 30px; }
+.thanks .sub { font-size: 42px; }
+.thanks .role-strip { margin-top: 40px; }
+.slide.active .thanks .role-strip span { animation: halo 4s ease-in-out infinite; }
+.slide.active .thanks .role-strip span:nth-child(2) { animation-delay: .8s; } .slide.active .thanks .role-strip span:nth-child(3) { animation-delay: 1.6s; }
+.slide.active .thanks .role-strip span:nth-child(4) { animation-delay: 2.4s; } .slide.active .thanks .role-strip span:nth-child(5) { animation-delay: 3.2s; }
+.demo-video { background: #1d1a24; }
+
 /* Превью в пульте и «меньше движения»: всё сразу в конечном виде */
 .preview *, .preview *::before, .preview *::after { animation: none !important; transition: none !important; }
 .preview .pkt, .preview .reject, .preview .typing::after, .preview .thinking::after { display: none; }

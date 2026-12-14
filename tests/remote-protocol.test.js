@@ -123,3 +123,23 @@ test('запасной канал: темы привязаны к ID презе�
   assert.ok(R.BROKERS.length >= 2);
   for (const b of R.BROKERS) assert.match(b, /^wss:\/\//);
 });
+
+test('заметки по шагам: на каждый шаг ровно одна заметка, число шагов не изменилось', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'presentation.html'), 'utf8');
+  const source = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'game-ai-step-notes.json'), 'utf8'));
+  const unescape = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const sections = html.split('<section').slice(1);
+  const expectedSteps = [1, 3, 6, 4, 4, 4, 3, 4, 5, 4, 2, 4, 4, 3, 0];
+  assert.equal(sections.length, 15);
+  let total = 0;
+  sections.forEach((sec, i) => {
+    const steps = Math.max(0, ...[...sec.matchAll(/data-step="(\d+)"/g)].map(m => +m[1]));
+    assert.equal(steps, expectedSteps[i], 'шаги слайда ' + (i + 1));
+    const notes = [...sec.matchAll(/<p data-note-step="(\d+)">([^<]*)<\/p>/g)];
+    assert.deepEqual(notes.map(m => +m[1]), [...Array(steps + 1).keys()], 'заметки слайда ' + (i + 1));
+    assert.deepEqual(notes.map(m => unescape(m[2])), source[i].notes, 'тексты слайда ' + (i + 1));
+    total += notes.length;
+  });
+  assert.equal(total, 66);
+});

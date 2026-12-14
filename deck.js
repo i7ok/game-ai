@@ -30,13 +30,22 @@
   let black = false;
   let remoteLine = '';
 
-  // Данные слайдов: id, заголовок, заметки (только текст)
+  // Данные слайдов: id, заголовок, заметки (только текст).
+  // <p data-note-step="k"> — заметка к шагу k (0 — открытие слайда); остальные <p> — общие заметки,
+  // они показываются, если для шага отдельной заметки нет.
+  const clean = el => el.textContent.replace(/\s+/g, ' ').trim();
   const info = slides.map((s, i) => {
     const aside = s.querySelector('aside.notes');
     let notes = [];
+    const stepNotes = [];
     if (aside) {
-      const ps = aside.querySelectorAll('p');
-      notes = (ps.length ? Array.from(ps) : [aside]).map(p => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const ps = Array.from(aside.querySelectorAll('p'));
+      ps.filter(p => p.hasAttribute('data-note-step')).forEach(p => {
+        const k = parseInt(p.getAttribute('data-note-step'), 10);
+        if (k >= 0) stepNotes[k] = (stepNotes[k] || []).concat(clean(p));
+      });
+      const general = ps.filter(p => !p.hasAttribute('data-note-step'));
+      notes = (general.length ? general : ps.length ? [] : [aside]).map(clean).filter(Boolean);
     }
     const h = s.querySelector('h1, h2');
     const steps = Array.from(s.querySelectorAll('[data-step]')).reduce((m, el) => Math.max(m, parseInt(el.dataset.step, 10) || 0), 0);
@@ -44,9 +53,18 @@
       steps,
       id: s.id || s.dataset.id || 'slide-' + (i + 1),
       title: s.dataset.title || (h ? h.textContent.replace(/\s+/g, ' ').trim() : 'Слайд ' + (i + 1)),
-      notes
+      notes,
+      stepNotes
     };
   });
+
+  // Заметки к слайду i на шаге k: заметка шага, а если её нет — общие заметки слайда
+  function notesFor(i, k) {
+    const sl = info[i];
+    if (!sl) return [];
+    const own = sl.stepNotes[k];
+    return own && own.length ? own.slice() : sl.notes.slice();
+  }
 
   function emit(reason) {
     const detail = { index: current, step, steps: info[current].steps, black, reason };
@@ -64,20 +82,25 @@
     return Math.min(Math.max(n, 0), slides.length - 1);
   }
 
+  let notesShown = '';
   function renderNotes() {
     if (!notesPanel || notesPanel.hidden) return;
+    const key = current + ':' + step;
+    const keepScroll = key === notesShown ? notesPanel.scrollTop : 0;   // новый шаг — к началу заметок
+    notesShown = key;
     notesPanel.textContent = '';
     const h = document.createElement('h4');
     h.textContent = 'Заметки · слайд ' + (current + 1) + (info[current].steps ? ' · шаг ' + step + '/' + info[current].steps : '');
     notesPanel.appendChild(h);
-    const list = info[current].notes.length ? info[current].notes : ['Нет заметок.'];
-    list.forEach(t => { const p = document.createElement('p'); p.textContent = t; notesPanel.appendChild(p); });
+    const list = notesFor(current, step);
+    (list.length ? list : ['Нет заметок.']).forEach(t => { const p = document.createElement('p'); p.textContent = t; notesPanel.appendChild(p); });
     if (remoteLine) {
       const r = document.createElement('div');
       r.className = 'remote-status';
       r.textContent = remoteLine;
       notesPanel.appendChild(r);
     }
+    notesPanel.scrollTop = keepScroll;
   }
 
   // ---------- Печать текста ----------
@@ -202,6 +225,8 @@
     get index() { return current; },
     get step() { return step; },
     get steps() { return info[current].steps; },
+    get notes() { return notesFor(current, step); },     // заметки текущего шага
+    notesFor,
     get black() { return black; },
     slides: () => info.map(s => ({ id: s.id, title: s.title, notes: s.notes.slice(), steps: s.steps })),
     go, next, prev, nextSlide, prevSlide,

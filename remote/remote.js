@@ -36,7 +36,7 @@
   let lastHeard = 0, everConnected = false;
   let st = null, lastSession = null, lastSeq = -1;
   let myLastCmd = null;
-  let shownIndex = -1;
+  let shownKey = '';
 
   // ---------- Интерфейс ----------
   const LABELS = {
@@ -93,12 +93,14 @@
     $('progress').style.width = ((st.index + 1) / st.total * 100) + '%';
     $('curTitle').textContent = st.title;
     const box = $('notes');
+    const key = st.index + ':' + st.step;
+    const keepScroll = key === shownKey ? box.scrollTop : 0;   // новый слайд или шаг — к началу; повтор того же состояния прокрутку не трогает
+    shownKey = key;
     box.textContent = '';
-    (st.notes.length ? st.notes : ['Нет заметок к этому слайду.']).forEach(t => {
+    (st.notes.length ? st.notes : ['Нет заметок к этому шагу.']).forEach(t => {
       const p = document.createElement('p'); p.textContent = t; box.appendChild(p);   // только текст, без HTML
     });
-    if (st.index !== shownIndex) box.scrollTop = 0;       // смена шага не сбрасывает прокрутку заметок
-    shownIndex = st.index;
+    box.scrollTop = keepScroll;
     const dots = $('curSteps');
     dots.textContent = '';
     for (let k = 1; k <= st.steps; k++) { const d = document.createElement('i'); if (k <= st.step) d.className = 'on'; dots.appendChild(d); }

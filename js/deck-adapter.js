@@ -13,6 +13,7 @@
     getIndex: () => deck.index,
     getStep: () => deck.step,      // шаг внутри слайда: «Далее» сначала открывает шаги
     getSteps: () => deck.steps,
+    getNotes: () => deck.notes,    // заметки к текущему шагу (fallback — общие заметки слайда)
     isBlack: () => deck.black,
     goTo: i => deck.go(i, 0),
     next: () => deck.next(),            // «Далее»/«Назад»: шаги внутри слайда

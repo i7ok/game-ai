@@ -72,7 +72,7 @@
         index: i, total: slides.length,
         slideId: s.id, title: s.title,
         nextTitle: slides[i + 1] ? slides[i + 1].title : null,
-        notes: s.notes || [],
+        notes: adapter.getNotes ? adapter.getNotes() : (s.notes || []),   // заметки текущего шага, если адаптер их даёт
         black: !!adapter.isBlack(),
         step: adapter.getStep ? adapter.getStep() : 0,
         steps: adapter.getSteps ? adapter.getSteps() : 0,
@@ -104,10 +104,12 @@
       if (stopped || status === 'standby' || text.length > P.LIMITS.clientBytes + 100) return;   // копия в режиме ожидания молчит
       let o; try { o = JSON.parse(text); } catch (e) { return; }
       if (!o || typeof o.from !== 'string' || !RELAY_ID.test(o.from)) return;
+      const fresh = !relayClients.has(o.from);
       const c = relayConn(o.from);
       if (!c) return;
       delete o.from;
       onData(c, o);
+      if (fresh && o.type === 'ping') send(c, state(null));       // новый пульт (или презентацию перезагрузили) — сразу полное состояние
     }
     function startRelay(url) {
       const r = { url, link: null, attempt: 0, timer: 0 };
